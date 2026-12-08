@@ -1,0 +1,57 @@
+import {backend,type LiveSpace} from './supabase';
+export type EligibleGroup={group_id:number;full_name:string;group_size:number;needs_summary?:string;current_status:string;approval_status:string;barcodes?:{status:string}[]|{status:string}};
+export type Recommendation={recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
+export type ManualReview={space:LiveSpace;recommendation:Recommendation;reason:string;confirmed:boolean};
+const positive=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
+export async function eligibleGroups():Promise<EligibleGroup[]>{
+ const {data,error}=await backend().rpc('get_scansafe_allocation_eligible_groups');
+ if(error||!Array.isArray(data)||data.some((r:EligibleGroup)=>!r||!positive(r.group_id)||!positive(r.group_size)||typeof r.full_name!=='string'||r.approval_status!=='approved'||typeof r.current_status!=='string'||r.current_status==='released')||new Set(data.map((r:EligibleGroup)=>r.group_id)).size!==data.length)throw Error('Unable to confirm eligible groups.');
+ return data;
+}
+export async function recommend(group:number):Promise<Recommendation>{
+ const {data,error}=await backend().rpc('gbeaa_recommend_space',{p_group_id:group});
+ if(error||typeof data?.recommended!=='boolean'||Number(data.group_id)!==group||data.recommended&&(!positive(data.space_id)||!positive(data.group_size)||typeof data.requires_accessibility!=='boolean'))throw new Error('Recommendation unavailable. No assignment has been made.');
+ return data;
+}
+export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview){
+ const eligible=(await eligibleGroups()).find(r=>r.group_id===group);if(!eligible)throw new Error('This group is no longer eligible. Refresh.');
+ const rec=await recommend(group);
+ if(!rec.recommended)throw new Error(rec.reason||'No eligible accommodation was recommended.');
+ let result;
+ if(mode==='manual'){
+  if(!review||!review.confirmed||!review.reason.trim()||review.reason.trim().length>500)throw Error('Explicit manual override review and reason required.');
+  const {space,recommendation}=review;
+  if(!recommendation.recommended||recommendation.group_id!==group||recommendation.space_id!==rec.space_id||recommendation.group_size!==rec.group_size||recommendation.requires_accessibility!==rec.requires_accessibility)throw Error('Recommendation changed. Review again.');
+  if(!positive(space.space_id)||!positive(space.capacity)||!Number.isSafeInteger(space.current_occupancy)||space.current_occupancy<0||space.status==='inactive'||!space.is_primary||space.capacity-space.current_occupancy<eligible.group_size)throw Error('Selected space is unavailable or lacks capacity.');
+  if(rec.requires_accessibility!==false&&rec.space_id!==space.space_id)throw Error('For accessibility requirements, use the server-recommended space.');
+  result=await backend().rpc('assign_scansafe_reviewed_manual',{p_group:group,p_space:space.space_id,p_expected_recommendation:recommendation.space_id,p_expected_capacity:space.capacity,p_expected_reserved:space.current_occupancy,p_reason:review.reason.trim(),p_confirmed:true});
+ }else result=await backend().rpc('assign_group_gbeaa',{p_group_id:group});
+ const {data,error}=result;
+ if(error||!data)throw new Error('Assignment could not be confirmed. Refresh occupancy before retrying. '+(error?.message??''));
+ if(data.assigned!==true||Number(data.group_id)!==group||!positive(data.assignment_id)||mode==='manual'&&(data.override_flag!==true||data.space_id!==review?.space.space_id||data.recommended_space_id!==review?.recommendation.space_id))throw new Error(data.reason||'Assignment was not completed.');
+ return data;
+}
+
+export type ReleaseReview={viewer_id:string;group_id:number;assignment_id:number;operation_id:number;space_id:number;space_code:string;space_name:string;reserved_slots:number};
+export async function readReleaseReview(group:number):Promise<ReleaseReview>{
+ if(!positive(group))throw Error('Invalid group.');
+ const sb=backend(),session=await sb.auth.getSession(),uid=session.data.session?.user.id;
+ if(session.error||!uid)throw Error('Sign in again.');
+ const {data,error}=await sb.rpc('get_scansafe_release_review',{p_group_id:group});
+ const after=await sb.auth.getSession();
+ if(after.error||after.data.session?.user.id!==uid)throw Error('Account changed. Reopen the record.');
+ if(error||data?.viewer_id!==uid||data.group_id!==group||!positive(data.assignment_id)||!positive(data.operation_id)||!positive(data.space_id)||!positive(data.reserved_slots)||typeof data.space_code!=='string'||!data.space_code||typeof data.space_name!=='string')throw Error('A current active assignment could not be confirmed. Refresh the record.');
+ return data;
+}
+export async function releaseGroup(review:ReleaseReview,reason:string){
+ const note=reason.trim();
+ if(!review||!positive(review.group_id)||!positive(review.assignment_id)||!positive(review.operation_id)||!note||note.length>500)throw Error('A reviewed assignment and release reason are required.');
+ const sb=backend(),session=await sb.auth.getSession();
+ if(session.error||!review.viewer_id||session.data.session?.user.id!==review.viewer_id)throw Error('Account changed. Reopen the record.');
+ const {data,error}=await sb.rpc('release_scansafe_reviewed',{p_group_id:review.group_id,p_expected_assignment:review.assignment_id,p_expected_operation:review.operation_id,p_reason:note});
+ const after=await sb.auth.getSession();
+ if(after.error||after.data.session?.user.id!==review.viewer_id)throw Error('Account changed. Refresh to verify departure.');
+ if(error?.code==='40001')throw Error('Assignment changed. Review departure again.');
+ if(error||data?.released!==true||data.viewer_id!==review.viewer_id||data.group_id!==review.group_id||data.assignment_id!==review.assignment_id||data.operation_id!==review.operation_id)throw Error('Release could not be confirmed. Refresh the record before retrying.');
+ return data;
+}

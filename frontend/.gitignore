@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+legacy-reference/
+legacy-working-overrides/
+
+dist-android/
+public/ocr/

@@ -1,0 +1,10 @@
+﻿import {useCallback} from 'react';
+import {useLive} from '../services/useLive';
+import {readVerifiedMembers} from '../services/verifiedMembers';
+const stateLabel={awaiting_registration_approval:'Awaiting registration approval',legacy_verification_required:'Legacy registration — individual review required',reconciliation_required:'Roster changed — reconciliation required',verified:'Verified individual identities'};
+export function VerifiedMemberPanel({evacueeId,staff=false}:{evacueeId:number;staff?:boolean}){
+ const load=useCallback(()=>readVerifiedMembers(evacueeId,staff),[evacueeId,staff]),s=useLive(load),d=s.data;
+ return <section className="registration-review-block verified-members-panel"><div className="flex justify-between items-center gap-2"><h3>Verified individual identities</h3><button type="button" disabled={s.loading} onClick={s.refresh}>Refresh</button></div>{s.error?<p role="alert">{s.error}</p>:s.loading?<p>Checking verified member records...</p>:d&&Number(d.evacuee_id)===evacueeId?<><p><strong>{stateLabel[d.state]}</strong></p><p>{d.verified_count} verified identities / {d.declared_size} declared members</p>{d.state==='legacy_verification_required'&&<p className="muted">Existing group registration remains valid. Individual identities have not been verified; no people were inferred from the group size.</p>}{d.state==='reconciliation_required'&&<p role="alert">The submitted roster has changed since verification. The identities below are from the earlier verified roster and require staff reconciliation.</p>}{d.members.length>0&&<div className="table-scroll"><table><thead><tr><th>Member</th><th>Relationship</th><th>Member reference</th></tr></thead><tbody>{d.members.map(m=><tr key={m.person_id}><td>{m.full_name}</td><td>{m.relationship}</td><td title={m.person_id}>{m.person_id.slice(0,8).toUpperCase()}</td></tr>)}</tbody></table></div>}<p className="muted">These references are not separate barcodes. Staff use the representative barcode to record verified member arrivals. Legacy occupancy still represents reserved capacity.</p></>:null}</section>
+}
+
+

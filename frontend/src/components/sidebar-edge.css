@@ -1,0 +1,61 @@
+/* Shared sidebar edge control. Keep separate from styles.css to preserve prior updates. */
+.ss-edge-shell {
+  --ss-sidebar-width: 256px;
+  --ss-motion: 250ms;
+  --ss-ease: cubic-bezier(.2,.75,.25,1);
+}
+.ss-edge-shell > .ss-sidebar-edge {
+  position: fixed;
+  z-index: 30;
+  top: 10px;
+  left: calc(var(--ss-sidebar-width) - 16px);
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #dce2e9;
+  border-radius: 9px;
+  background: #fff;
+  color: #172334;
+  box-shadow: 0 3px 12px #17233418;
+  transition: left var(--ss-motion) var(--ss-ease), color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.ss-edge-shell > .ss-sidebar-edge:hover {
+  color: #b42318;
+  background: #fce8e6;
+  border-color: #e5b4ae;
+}
+.ss-edge-shell > .ss-sidebar-edge:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.ss-edge-shell > #sidebar { width: var(--ss-sidebar-width); min-width: var(--ss-sidebar-width); }
+.ss-edge-shell > .workspace > header {
+  padding-left: 44px;
+  transition: padding-left var(--ss-motion) var(--ss-ease);
+}
+.ss-edge-shell.nav-hidden > .ss-sidebar-edge { left: 8px; }
+.ss-edge-shell.nav-hidden > .workspace > header { padding-left: 64px; }
+@media (min-width: 761px) {
+  .ss-edge-shell { grid-template-columns: var(--ss-sidebar-width) minmax(0,1fr); transition: grid-template-columns var(--ss-motion) var(--ss-ease); }
+  .ss-edge-shell.nav-hidden { grid-template-columns: 0px minmax(0,1fr); }
+  .ss-edge-shell > #sidebar { transform: translateX(0); visibility: visible; transition: transform var(--ss-motion) var(--ss-ease), visibility 0s linear; }
+  .ss-edge-shell.nav-hidden > #sidebar { transform: translateX(-100%); visibility: hidden; pointer-events: none; transition: transform var(--ss-motion) var(--ss-ease), visibility 0s linear var(--ss-motion); }
+}
+@media (max-width: 760px) {
+  .ss-edge-shell { --ss-sidebar-width: min(290px, calc(100vw - 40px)); }
+  .ss-edge-shell > .ss-sidebar-edge, .ss-edge-shell.nav-hidden > .ss-sidebar-edge { left: 8px; }
+  .ss-edge-shell.mobile-open > .ss-sidebar-edge { left: calc(var(--ss-sidebar-width) - 16px); }
+  .ss-edge-shell > .workspace > header, .ss-edge-shell.nav-hidden > .workspace > header { padding-left: 64px; }
+  .ss-edge-shell > #sidebar, .ss-edge-shell.nav-hidden > #sidebar {
+    transform: translateX(-105%); visibility: hidden; pointer-events: none;
+    transition: transform var(--ss-motion) var(--ss-ease), visibility 0s linear var(--ss-motion);
+  }
+  .ss-edge-shell.mobile-open > #sidebar { transform: translateX(0); visibility: visible; pointer-events: auto; transition: transform var(--ss-motion) var(--ss-ease), visibility 0s linear; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-edge-shell, .ss-edge-shell > .ss-sidebar-edge, .ss-edge-shell > #sidebar, .ss-edge-shell > .workspace > header { transition: none !important; }
+}

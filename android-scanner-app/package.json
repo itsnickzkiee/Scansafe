@@ -1,0 +1,12 @@
+{
+    "private":  true,
+    "devDependencies":  {
+                            "@capacitor/cli":  "8.5.3"
+                        },
+    "name":  "scansafe-staff-scanner-android",
+    "version":  "1.0.0",
+    "dependencies":  {
+                         "@capacitor/core":  "8.5.3",
+                         "@capacitor/android":  "8.5.3"
+                     }
+}

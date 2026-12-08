@@ -1,0 +1,1 @@
+export function TypingBubble({name}:{name:string}){return <div className="ss-chat-typing" role="status" aria-label={name+' is typing'}><span className="ss-chat-typing-dots" aria-hidden="true"><i/><i/><i/></span><span>{name} is typing</span></div>}

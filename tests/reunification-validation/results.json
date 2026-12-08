@@ -1,0 +1,194 @@
+{
+  "scope": "Synthetic split reservation and atomic reunion prototype; not full Supabase or operational integration",
+  "results": [
+    {
+      "case": "atomic reunion preserves four member placements as history",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 1,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          0,
+          0,
+          4
+        ],
+        "mixed_groups": 0,
+        "split_active": 0,
+        "split_completed": 1
+      }
+    },
+    {
+      "case": "duplicate reunion rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole": 1,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          0,
+          0,
+          4
+        ],
+        "mixed_groups": 0,
+        "split_active": 0,
+        "split_completed": 1
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "reunion wins competing allocation",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole": 1,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          0,
+          0,
+          4
+        ],
+        "mixed_groups": 0,
+        "split_active": 0,
+        "split_completed": 1
+      },
+      "rejection": "P5501"
+    },
+    {
+      "case": "competing allocation wins; original split retained",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole": 1,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          4
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "insufficient whole-room capacity rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "missing household agreement rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "stale split review rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "inactive destination rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "cross-shelter reunion rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "inaccessible reunion destination rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "history": 4,
+        "mismatch": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "mixed_groups": 0,
+        "split_active": 1,
+        "split_completed": 0
+      },
+      "rejection": "22023"
+    }
+  ]
+}

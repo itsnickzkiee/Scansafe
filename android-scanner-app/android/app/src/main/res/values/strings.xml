@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ScanSafe Staff Scanner</string>
+    <string name="title_activity_main">ScanSafe Staff Scanner</string>
+    <string name="package_name">com.scansafe.staffscanner</string>
+    <string name="custom_url_scheme">com.scansafe.staffscanner</string>
+</resources>

@@ -1,0 +1,370 @@
+{
+  "scope": "Staging-only UUID lifecycle candidate; synthetic roster, selected deployed functions, no production changes, no delivery",
+  "results": [
+    {
+      "case": "unconfirmed guardian review rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": null,
+        "split": 0,
+        "whole": 0,
+        "events": 0,
+        "notices": 0,
+        "present": 0,
+        "occupancy": [
+          0,
+          0,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "known-adult requirement enforced",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": null,
+        "split": 0,
+        "whole": 0,
+        "events": 0,
+        "notices": 0,
+        "present": 0,
+        "occupancy": [
+          0,
+          0,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "concurrent split contention commits exactly one household",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 1,
+        "notices": 1,
+        "present": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "representative barcode and alias resolve same household, selected arrivals only",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 2,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "revoked representative barcode rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 2,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "stale attendance and duplicate arrivals rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 2,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "departure and reentry preserve visit history and reservation",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 4,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "release denied while individual members remain present",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 4,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "owner-only portal projection rejects another account",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 4,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "staging API role checks: staff scanner, owner portal, nonstaff and anon denial",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 4,
+        "notices": 1,
+        "present": 2,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "concurrent reunion converts mode exactly once",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "mode": "reunified",
+        "split": 0,
+        "whole": 4,
+        "events": 5,
+        "notices": 2,
+        "present": 2,
+        "occupancy": [
+          0,
+          0,
+          4
+        ],
+        "consistent": true
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "reunified attendance follows current space, legacy release blocked",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "reunified",
+        "split": 0,
+        "whole": 4,
+        "events": 5,
+        "notices": 2,
+        "present": 2,
+        "occupancy": [
+          0,
+          0,
+          4
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "complete reserve-arrive-depart-reenter-reunite-release lifecycle",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "released",
+        "split": 0,
+        "whole": 0,
+        "events": 7,
+        "notices": 3,
+        "present": 0,
+        "occupancy": [
+          0,
+          0,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "split-only release frees both rooms without deleting history",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "released",
+        "split": 0,
+        "whole": 0,
+        "events": 2,
+        "notices": 2,
+        "present": 0,
+        "occupancy": [
+          0,
+          0,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "normal household and split placements share a room",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 1,
+        "events": 1,
+        "notices": 1,
+        "present": 0,
+        "occupancy": [
+          3,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "ordinary release preserves split slots in shared room",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 1,
+        "notices": 1,
+        "present": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "mixed ledger recalculation does not erase split reservations",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 1,
+        "notices": 1,
+        "present": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      }
+    },
+    {
+      "case": "operation and stay closure blocked while managed reservation active",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "split",
+        "split": 4,
+        "whole": 0,
+        "events": 1,
+        "notices": 1,
+        "present": 0,
+        "occupancy": [
+          2,
+          2,
+          0
+        ],
+        "consistent": true
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "private candidate table denied anon",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "private candidate table denied authenticated",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    }
+  ]
+}

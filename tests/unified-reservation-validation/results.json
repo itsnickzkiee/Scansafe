@@ -1,0 +1,164 @@
+{
+  "scope": "Exact production whole-mode projection and isolated mixed-mode view extension; synthetic data and auth",
+  "results": [
+    {
+      "case": "production read model projects existing whole reservation",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 4,
+        "split_reserved": 0,
+        "reserved_slots": 4,
+        "stored_reserved": 4,
+        "households": 1,
+        "whole_households": 1,
+        "split_households": 0,
+        "consistent": true,
+        "mismatched_spaces": 0,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "denied anon SELECT public.get_scansafe_reservation_snapshot()",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "denied authenticated SELECT public.get_scansafe_reservation_snapshot()",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "denied authenticated SELECT * FROM scansafe_private.active_reservation_ledger",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "detect inconsistent stored occupancy without committing corruption",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 4,
+        "split_reserved": 0,
+        "reserved_slots": 4,
+        "stored_reserved": 3,
+        "households": 1,
+        "whole_households": 1,
+        "split_households": 0,
+        "consistent": false,
+        "mismatched_spaces": 1,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "active reservation outside active operation flagged",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "invalid_rows": 1,
+        "consistent": false
+      }
+    },
+    {
+      "case": "actual split across two rooms counts household once",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 0,
+        "split_reserved": 4,
+        "reserved_slots": 4,
+        "stored_reserved": 4,
+        "households": 1,
+        "whole_households": 0,
+        "split_households": 1,
+        "consistent": true,
+        "mismatched_spaces": 0,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "whole and split reservations coexist without double counting",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 4,
+        "split_reserved": 4,
+        "reserved_slots": 8,
+        "stored_reserved": 8,
+        "households": 2,
+        "whole_households": 1,
+        "split_households": 1,
+        "consistent": true,
+        "mismatched_spaces": 0,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "whole allocation of already split household rolls back",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 0,
+        "split_reserved": 4,
+        "reserved_slots": 4,
+        "stored_reserved": 4,
+        "households": 1,
+        "whole_households": 0,
+        "split_households": 1,
+        "consistent": true,
+        "mismatched_spaces": 0,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "reunification changes mode without changing reserved total",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 4,
+        "split_reserved": 0,
+        "reserved_slots": 4,
+        "stored_reserved": 4,
+        "households": 1,
+        "whole_households": 1,
+        "split_households": 0,
+        "consistent": true,
+        "mismatched_spaces": 0,
+        "conflicting_groups": 0,
+        "invalid_rows": 0
+      }
+    },
+    {
+      "case": "mixed-mode group duplication flagged",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_reserved": 4,
+        "split_reserved": 4,
+        "reserved_slots": 8,
+        "stored_reserved": 4,
+        "households": 1,
+        "whole_households": 1,
+        "split_households": 1,
+        "consistent": false,
+        "mismatched_spaces": 2,
+        "conflicting_groups": 1,
+        "invalid_rows": 0
+      }
+    }
+  ]
+}
