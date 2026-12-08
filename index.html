@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScanSafe Login</title>
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=operations-v22">
+<link rel="stylesheet" href="assets/account-media.css?v=integration-v23">
+<link rel="stylesheet" href="assets/notification-center.css?v=integration-v23">
+<link rel="stylesheet" href="assets/registration-review.css?v=registration-review-v1">
 </head>
 <body>
 <div class="login">
 <section class="login-left">
 <img class="logo-img" src="assets/logo-login.svg">
 <h1>Safer Evacuations.<br>Smarter Shelter Management.</h1>
-<p>QR-assisted evacuee registration, organized accommodation assignment, occupancy monitoring, notifications, and emergency information in one ScanSafe portal.</p>
+<p>Barcode-assisted evacuee registration, organized accommodation assignment, occupancy monitoring, notifications, and emergency information in one ScanSafe portal.</p>
 </section>
 
 <section class="login-right">
@@ -26,7 +29,12 @@
 
 <div class="field">
 <label>Password</label>
+<div class="password-eye-wrap">
 <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Enter password">
+<button type="button" class="password-eye" data-login-password-eye aria-label="Show password" aria-pressed="false" title="Show password">
+<svg class="icon"><use href="assets/icons.svg#eye"></use></svg>
+</button>
+</div>
 </div>
 
 <button class="btn red full">Login</button>
@@ -51,7 +59,7 @@ Android only • Direct APK download
 </p>
 
 <p style="font-size:10px;color:#98a2b3;text-align:center;margin-top:14px">
-Evacuee registration is reviewed by the admin before QR issuance.
+Evacuee registration is reviewed by the admin before Barcode issuance.
 </p>
 </form>
 </section>
@@ -64,7 +72,7 @@ Evacuee registration is reviewed by the admin before QR issuance.
 <button type="button" class="btn out" onclick="closePublicRegistration()">Close</button>
 </div>
 
-<p class="muted">Submit your information for admin review. Your account will be created after submission, but no QR code is issued until admin approval.</p>
+<p class="muted">Submit your information for admin review. Your account will be created after submission, but no Barcode is issued until admin approval.</p>
 
 <div class="prototype-form-grid">
 <div class="field"><label>Full Name</label><input id="publicName" placeholder="Full name" required></div>
@@ -110,9 +118,9 @@ Evacuee registration is reviewed by the admin before QR issuance.
 
 <div class="coverage-helper"><b>Coverage verification:</b> Registrations from Abangan Norte, Marilao are marked within the configured service area. Other locations can still submit but will require manual admin verification.</div>
 
-<button class="btn red full">Submit Registration</button>
+<button id="publicRegistrationSubmit" class="btn red full">Submit Registration</button>
 
-<div class="registration-helper">After submission: Account Created → Pending Approval → Admin Review → QR Code Issued after approval → Eligible for accommodation assignment.</div>
+<div class="registration-helper">After submission: Account Created → You can log in immediately → Pending Admin Approval → Barcode issued after approval → Eligible for accommodation assignment.</div>
 </form>
 </div>
 
@@ -150,7 +158,9 @@ document.addEventListener('DOMContentLoaded',function(){
 <script src="assets/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="assets/app.js"></script>
-<script src="assets/supabase-bridge.js"></script>
+<script src="assets/account-media.js?v=integration-v23"></script>
+<script src="assets/notification-center.js?v=integration-v23"></script>
+<script src="assets/supabase-bridge.js?v=operations-v22"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded',function(){
@@ -166,5 +176,6 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 </script>
 
+<script src="assets/registration-review.js?v=registration-review-v1"></script>
 </body>
 </html>

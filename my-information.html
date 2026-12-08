@@ -5,7 +5,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ScanSafe User</title>
-    <link rel="stylesheet" href="assets/style.css?v=evacuee-live-v15">
+    <link rel="stylesheet" href="assets/style.css?v=operations-v22">
+<link rel="stylesheet" href="assets/account-media.css?v=integration-v23">
+<link rel="stylesheet" href="assets/notification-center.css?v=integration-v23">
+<link rel="stylesheet" href="assets/registration-review.css?v=registration-review-v1">
 </head>
 
 <body class="user-shell">
@@ -30,7 +33,7 @@
             </svg><span>Accommodation Assignment</span></a><a class="nav-item " href="user-notifications.html"><svg
                 class="icon ">
                 <use href="assets/icons.svg#bell"></use>
-            </svg><span>Notifications</span></a><a class="nav-item " href="user-messages.html"><svg class="icon ">
+            </svg><span>Notifications</span></a><a class="nav-item" href="user-needs.html"><svg class="icon"><use href="assets/icons.svg#edit"></use></svg><span>Request Needs</span><b class="nav-badge" data-needs-count hidden>0</b></a><a class="nav-item " href="user-messages.html"><svg class="icon ">
                 <use href="assets/icons.svg#message"></use>
             </svg><span>Messages</span></a><a class="nav-item " href="profile.html"><svg class="icon ">
                 <use href="assets/icons.svg#settings"></use>
@@ -40,7 +43,7 @@
 <section class="user-hero"><h1>My Information</h1><p>View your registration and group details.</p><div class="date-card"><svg class="icon"><use href="assets/icons.svg#calendar"></use></svg><div><b data-now>Loading date...</b></div></div></section>
 <div class="profile-layout">
   <section class="card card-pad">
-    <div style="display:flex;justify-content:space-between;gap:8px"><h3 class="section-h"><svg class="icon"><use href="assets/icons.svg#user"></use></svg> Personal Information</h3><button class="btn out" onclick="go('user-messages.html')">Contact Staff</button><button id="saveInfo" class="btn red hidden" disabled>Save</button></div>
+    <div style="display:flex;justify-content:space-between;gap:8px"><h3 class="section-h"><svg class="icon"><use href="assets/icons.svg#user"></use></svg> Personal Information</h3><button id="saveInfo" class="btn red hidden" disabled>Save</button></div>
     <div class="profile-card-inner">
       <div style="text-align:center"><div class="person-round" style="margin:auto"><svg class="icon"><use href="assets/icons.svg#user"></use></svg></div><h2 style="font-size:16px;margin:10px 0 3px" data-user-name>Loading...</h2><div class="muted" style="font-size:10px">Age: <span data-user-age>Loading...</span> | <span data-user-gender>Loading...</span><br>Group size: <span data-user-group>Loading...</span></div></div>
       <div class="info-lines"><div class="info-line"><b>Registration Code</b><span data-user-registration-code>Loading...</span></div><div class="info-line"><b>Address</b><span data-user-address>Loading...</span></div><div class="info-line"><b>Contact Number</b><span data-user-contact>Loading...</span></div><div class="info-line"><b>Special Needs</b><span data-user-needs>Loading...</span></div></div>
@@ -59,14 +62,19 @@
 </div>
 <div class="user-grid">
   <section class="card card-pad"><h3 class="section-h"><svg class="icon"><use href="assets/icons.svg#settings"></use></svg> Account Details</h3><div class="info-lines"><div class="info-line"><b>Full Name</b><span data-user-name>Loading...</span></div><div class="info-line"><b>Email Address</b><span data-user-email>Loading...</span></div><div class="info-line"><b>Contact Number</b><span data-user-contact>Loading...</span></div><div class="info-line"><b>Evacuee ID</b><span data-user-id>Loading...</span></div></div></section>
-  <section class="card card-pad" style="background:#fff3f3"><h3 class="section-h"><svg class="icon"><use href="assets/icons.svg#bell"></use></svg> Quick Actions</h3><div class="account-actions"><button class="quick" onclick="go('user-messages.html')"><div><svg class="icon"><use href="assets/icons.svg#message"></use></svg><br><b>Contact Staff</b><br><span class="muted" style="font-size:8px">Request a correction or group update</span></div></button><button class="quick" onclick="scrollToUserQR()"><div><svg class="icon"><use href="assets/icons.svg#barcode"></use></svg><br><b>View Barcode</b></div></button><button class="quick" onclick="go('user-notifications.html')"><div><svg class="icon"><use href="assets/icons.svg#bell"></use></svg><br><b>View Notifications</b></div></button></div></section>
+  <section class="card card-pad" style="background:#fff3f3"><h3 class="section-h"><svg class="icon"><use href="assets/icons.svg#bell"></use></svg> Quick Actions</h3><div class="account-actions"><button class="quick" onclick="scrollToUserQR()"><div><svg class="icon"><use href="assets/icons.svg#barcode"></use></svg><br><b>View Barcode</b></div></button><button class="quick" onclick="go('user-notifications.html')"><div><svg class="icon"><use href="assets/icons.svg#bell"></use></svg><br><b>View Notifications</b></div></button></div></section>
 </div>
 </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="assets/app.js?v=evacuee-live-v15"></script>
-<script src="assets/supabase-bridge.js?v=evacuee-live-v15"></script>
+<script src="assets/app.js?v=needs-v19"></script>
+<script src="assets/barcode-viewer.js?v=needs-v19"></script>
+<script src="assets/needs-requests.js?v=operations-v22"></script>
+<script src="assets/account-media.js?v=live-profile-v1"></script>
+<script src="assets/notification-center.js?v=integration-v23"></script>
+<script src="assets/supabase-bridge.js?v=operations-v22"></script>
+<script src="assets/registration-review.js?v=registration-review-v1"></script>
 </body>
 
 </html>

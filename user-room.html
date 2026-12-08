@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ScanSafe Accommodation</title>
-<link rel="stylesheet" href="assets/style.css?v=evacuee-live-v15">
+<link rel="stylesheet" href="assets/style.css?v=operations-v22">
 
+<link rel="stylesheet" href="assets/account-media.css?v=integration-v23">
+<link rel="stylesheet" href="assets/notification-center.css?v=integration-v23">
 <style id="singleFileMobileMapFix">
 /* ScanSafe one-file mobile map fix.
    Only affects user-room.html on screens <= 720px.
@@ -313,7 +315,7 @@
 </svg>
 <span>Notifications</span>
 </a>
-<a class="nav-item " href="user-messages.html">
+<a class="nav-item" href="user-needs.html"><svg class="icon"><use href="assets/icons.svg#edit"></use></svg><span>Request Needs</span><b class="nav-badge" data-needs-count hidden>0</b></a><a class="nav-item " href="user-messages.html">
 <svg class="icon">
 <use href="assets/icons.svg#message">
 </use>
@@ -401,10 +403,10 @@
 <section class="card card-pad">
 <h3 class="section-h">Quick Actions</h3>
 <div class="prototype-action-row">
-<button class="btn out" onclick="go('user-messages.html')">Contact Staff</button>
 <button class="btn red" onclick="go('user-messages.html')">Report an Issue</button>
 </div>
 </section>
+
 </aside>
 </div>
 </main>
@@ -446,8 +448,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/supabase-config.js"></script>
-<script src="assets/app.js?v=evacuee-live-v15"></script>
-<script src="assets/supabase-bridge.js?v=evacuee-live-v15"></script>
+<script src="assets/app.js?v=needs-v19"></script>
+<script src="assets/barcode-viewer.js?v=needs-v19"></script>
+<script src="assets/needs-requests.js?v=operations-v22"></script>
+<script src="assets/account-media.js?v=integration-v23"></script>
+<script src="assets/notification-center.js?v=integration-v23"></script>
+<script src="assets/supabase-bridge.js?v=operations-v22"></script>
 
 <script id="singleFileMobileMapScript">
 (function () {

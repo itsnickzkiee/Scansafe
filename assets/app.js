@@ -58,7 +58,7 @@ function selectSpace(id){
   const spot=q(`[data-space="${id}"]`); if(spot)spot.classList.add('selected');
   const av=d.cap-d.occ,p=Math.round(d.occ/d.cap*100),box=q('#spaceDetail');
   const isUser=document.body.classList.contains('user-shell');
-  const action=isUser?'':(d.status==='full'?'<button class="btn soft full" disabled>Hallway Space is Full</button>':`<button class="btn red full" onclick="assignSpace('${id}')">${ico('users','sm')} Assign Evacuee / Group</button>`);
+  const action=isUser?'':'<div class="map-monitor-note"><b>Automatic Assignment</b><span>Normal accommodation assignment happens during barcode check-in. Use this map to monitor capacity and current occupants.</span></div>';
   if(box) box.innerHTML=`<div class="room-banner"><svg class="icon xl bigicon"><use href="assets/icons.svg#home"></use></svg><div><h2>${d.name}</h2><div style="margin-top:5px">${statusPill(d.status)}</div></div></div><div class="detail-list"><div class="detail-line"><b>Space Type</b><span>${d.type}</span></div><div class="detail-line"><b>Location</b><span>${d.side}</span></div><div class="detail-line"><b>Capacity</b><span>${d.cap}</span></div><div class="detail-line"><b>Occupied</b><span>${d.occ}</span></div><div class="detail-line"><b>Available</b><span>${av}</span></div><div class="detail-line"><b>Occupancy</b><span><div class="occupancy-line"><i style="width:${p}%"></i></div><b style="float:right;margin-top:-12px">${p}%</b></span></div><div class="detail-line"><b>Notes</b><span style="background:#f8fafc;border:1px solid #e3e8ee;border-radius:5px;padding:8px">${d.notes}</span></div></div>${action}`;
 }
 function renderSpaces(){
@@ -245,9 +245,9 @@ function getAvailableSlots(id){const d=getSpaceBase(id);return d?Math.max(0,d.ca
 function formatSpaceName(id){return id==='ML'?'Main Lobby':`Hallway ${id}`}
 function statusPill(s){
   const norm=String(s||'');
-  const good=['Verified','Approved','Barcode Issued','Checked-In','available','Active'].includes(norm);
+  const good=['Verified','Approved','Assigned','Accommodated','Accommodated / Checked In','Checked In','Barcode Issued','Checked-In','available','Active'].includes(norm);
   const warn=['Pending','Pending Approval','near','Waiting for Assignment'].includes(norm);
-  const c=good?'green':warn?'yellow':'red';
+  const c=norm==='Released'?'gray':good?'green':warn?'yellow':'red';
   const labels={available:'Available',near:'Near Full',full:'Full'};
   return `<span class="pill ${c}">${labels[norm]||esc(norm)}</span>`
 }
@@ -295,7 +295,7 @@ function approveRegistration(id){
   const s=currentState(),r=s.requests.find(x=>x.id===id);if(!r)return;
   r.status='Approved';r.qrIssued=true;r.qrCode='EVAC-2026-'+r.id.replace(/\D/g,'');r.emailSent=true;
   if(s.user.requestId===id){s.user.registrationStatus='Approved';s.user.qrIssued=true;s.user.qrCode=r.qrCode;s.user.emailSent=true;}
-  s.activity.unshift({title:`${r.name} approved`,desc:'Barcode generated and confirmation email simulated.',time:'Now',icon:'✓'});saveScanSafeState(s);closeReviewModal();toast(`Approved. Barcode generated and approval email simulated for ${r.name}.`);renderDashboardPrototype();renderEvacs();renderUserPrototype();
+  s.activity.unshift({title:`${r.name} approved`,desc:'Barcode generated after admin approval.',time:'Now',icon:'✓'});saveScanSafeState(s);closeReviewModal();toast(`Approved. Barcode generated for ${r.name}.`);renderDashboardPrototype();renderEvacs();renderUserPrototype();
 }
 function rejectRegistration(id){
   const s=currentState(),r=s.requests.find(x=>x.id===id);if(!r)return;r.status='Rejected';
@@ -331,7 +331,7 @@ function showEvac(id){
 function selectSpace(id){
   const d=getSpaceBase(id);if(!d)return;qa('[data-space]').forEach(x=>x.classList.remove('selected'));q(`[data-space="${id}"]`)?.classList.add('selected');
   const occ=getDynamicOccupancy(id),av=Math.max(0,d.cap-occ),p=Math.round(occ/d.cap*100),status=getSpaceStatus(id),box=q('#spaceDetail'),isUser=document.body.classList.contains('user-shell');
-  const action=isUser?'':(status==='full'?'<button class="btn soft full" disabled>Accommodation Space is Full</button>':`<button class="btn red full" onclick="assignSpace('${id}')">${ico('users','sm')} Assign Approved Group</button>`);
+  const action=isUser?'':'<div class="map-monitor-note"><b>Automatic Assignment</b><span>Normal accommodation assignment happens during barcode check-in. Use this map to monitor capacity and current occupants.</span></div>';
   if(box)box.innerHTML=`<div class="room-banner"><svg class="icon xl bigicon"><use href="assets/icons.svg#home"></use></svg><div><h2>${esc(d.name)}</h2><div style="margin-top:5px">${statusPill(status)}</div></div></div><div class="detail-list"><div class="detail-line"><b>Space Type</b><span>${esc(d.type)}</span></div><div class="detail-line"><b>Location</b><span>${esc(d.side)}</span></div><div class="detail-line"><b>Capacity</b><span>${d.cap}</span></div><div class="detail-line"><b>Occupied</b><span>${occ}</span></div><div class="detail-line"><b>Available</b><span>${av}</span></div><div class="detail-line"><b>Occupancy</b><span><div class="occupancy-line"><i style="width:${p}%;background:${status==='near'?'#f0a11f':status==='full'?'#e20707':'#35aa55'}"></i></div><b style="float:right;margin-top:-12px">${p}%</b></span></div><div class="detail-line"><b>Notes</b><span style="background:#f8fafc;border:1px solid #e3e8ee;border-radius:5px;padding:8px">${esc(d.notes)}</span></div></div>${action}`;
 }
 function renderSpaces(){
@@ -354,10 +354,10 @@ function confirmSpaceAssignment(spaceId,groupId){
 
 function renderUserPrototype(){
   const s=currentState(),u=s.user;qa('[data-user-name]').forEach(x=>x.textContent=u.name);qa('[data-user-email]').forEach(x=>x.textContent=u.email);qa('[data-user-needs]').forEach(x=>x.textContent=u.needs||'None');qa('[data-user-group]').forEach(x=>x.textContent=u.group);
-  const hero=q('#userStatusHero');if(hero){const approved=u.registrationStatus==='Approved';const rejected=u.registrationStatus==='Rejected';hero.innerHTML=`<section class="status-hero ${approved?'approved':rejected?'rejected':'pending'}"><div><small>Registration Status</small><h2>${approved?'Registration Approved ✓':rejected?'Registration Needs Correction':'Pending Admin Approval'}</h2><p>${approved?'Your approval confirmation has been sent. Your barcode is ready.':rejected?'Please contact shelter staff or submit corrected information.':'Your registration has been submitted. Please wait for the admin approval email before barcode issuance.'}</p></div><div class="hero-status-mark">${approved?'✓':rejected?'!':'⌛'}</div></section>`}
+  const hero=q('#userStatusHero');if(hero){const approved=u.registrationStatus==='Approved';const rejected=u.registrationStatus==='Rejected';hero.innerHTML=`<section class="status-hero ${approved?'approved':rejected?'rejected':'pending'}"><div><small>Registration Status</small><h2>${approved?'Registration Approved ✓':rejected?'Registration Needs Correction':'Pending Admin Approval'}</h2><p>${approved?'Your registration is approved. Your barcode is ready.':rejected?'Please contact shelter staff or submit corrected information.':'Your registration has been submitted. You can use your account while waiting for admin approval and barcode issuance.'}</p></div><div class="hero-status-mark">${approved?'✓':rejected?'!':'⌛'}</div></section>`}
   const qr=q('#userQrCard');if(qr){qr.innerHTML=u.qrIssued?`<div class="app-status-icon">▦</div><h3>My Barcode</h3><div class="prototype-qr-wrap">${qrMarkup(u.qrCode)}</div><p>Present this Barcode to authorized shelter staff for verification and check-in.</p>`:`<div class="app-status-icon">▦</div><h3>Barcode</h3><div class="app-value">Not available yet</div><p>Your barcode will be generated only after admin approval.</p>`}
   const acc=q('#userAccommodationCard');if(acc){acc.innerHTML=`<div class="app-status-icon">⌖</div><h3>Accommodation</h3><div class="app-value">${u.assignment?formatSpaceName(u.assignment):'Waiting for assignment'}</div><p>${u.assignment?'Main School Building • Ground Floor':'After barcode issuance, authorized staff will confirm your accommodation space.'}</p>${u.assignment?'<button class="btn out full" onclick="go(\'user-room.html\')">View Map & Details</button>':''}`}
-  const latest=q('#userLatestCard');if(latest){let title='Registration submitted',desc='Waiting for admin review.';if(u.qrIssued){title='Barcode issued';desc='Approval email and barcode confirmation available.'}if(u.assignment){title='Accommodation assigned';desc=`Proceed to ${formatSpaceName(u.assignment)}.`}if(u.checkedIn){title='Check-in confirmed';desc='Your barcode was verified by shelter staff.'}latest.innerHTML=`<div class="app-status-icon">●</div><h3>Latest Update</h3><div class="app-value">${esc(title)}</div><p>${esc(desc)}</p>`}
+  const latest=q('#userLatestCard');if(latest){let title='Registration submitted',desc='Waiting for admin review.';if(u.qrIssued){title='Barcode issued';desc='Your approved barcode is now available.'}if(u.assignment){title='Accommodation assigned';desc=`Proceed to ${formatSpaceName(u.assignment)}.`}if(u.checkedIn){title='Check-in confirmed';desc='Your barcode was verified by shelter staff.'}latest.innerHTML=`<div class="app-status-icon">●</div><h3>Latest Update</h3><div class="app-value">${esc(title)}</div><p>${esc(desc)}</p>`}
   const prog=q('#userProgressSteps');if(prog){const steps=[['Submitted',true],['Admin Review',u.registrationStatus==='Approved'||u.registrationStatus==='Rejected'],['Barcode Issued',u.qrIssued],['Assigned',!!u.assignment],['Checked-In',!!u.checkedIn]];let activeFound=false;prog.innerHTML=steps.map(([label,done],i)=>{let cls=done?'done':'';if(!done&&!activeFound){cls='active';activeFound=true}return `<div class="progress-step ${cls}"><i>${done?'✓':i+1}</i><b>${label}</b><small>${done?'Completed':'Pending'}</small></div>`}).join('')}
   renderUserAssignmentSummary();renderUserSpaceList();syncLegacyUserPages();
 }
@@ -368,23 +368,34 @@ function toggleUserMap(show){const panel=q('#userMapPanel');if(!panel)return;pan
 function initUserMapToggle(){const toggle=q('#userMapToggle');if(!toggle)return;const saved=localStorage.getItem('scanSafeUserMapVisible');const show=saved!==null?saved==='1':window.innerWidth>720;toggle.checked=show;toggleUserMap(show)}
 
 function scanNow(){
-  const s=currentState(),u=s.user,box=q('#scanResult');if(!box)return;
-  if(!u.qrIssued){box.classList.remove('hidden');box.innerHTML=`<div class="verified-mark" style="background:#fff4db;color:#b77700">!</div><h2 style="color:#b77700;text-align:center">PENDING APPROVAL</h2><p style="text-align:center;font-size:10px;color:#667085">No valid barcode has been issued for this registration yet.</p>`;toast('QR unavailable: registration is still pending approval.');return}
-  s.user.checkedIn=true;s.activity.unshift({title:`${u.name} scanned`,desc:'QR verified at shelter check-in.',time:'Now',icon:'↘'});saveScanSafeState(s);box.classList.remove('hidden');box.innerHTML=`<div class="verified-mark">${ico('check','xl')}</div><h2 style="color:#0a9637;text-align:center;margin:10px 0 4px">VERIFIED</h2><p style="text-align:center;font-size:10px;color:#667085">Approved evacuee Barcode found in system.</p><div class="detail-list"><div class="detail-line"><b>Barcode Number</b><span>${esc(u.qrCode)}</span></div><div class="detail-line"><b>Name</b><span>${esc(u.name)}</span></div><div class="detail-line"><b>Group</b><span>${u.group}</span></div><div class="detail-line"><b>Accommodation</b><span>${u.assignment?formatSpaceName(u.assignment):'Waiting for assignment'}</span></div><div class="detail-line"><b>Status</b><span>${statusPill('Checked-In')}</span></div><div class="detail-line"><b>Scanned By</b><span>Admin</span></div></div>`;toast('QR verified and check-in confirmed.');renderUserPrototype();renderDashboardPrototype();
+  if(window.ScanSafeScanner) return window.ScanSafeScanner.toggle();
+  toast('The live scanner is unavailable. Reload the scanner page and try again.');
 }
-function manualScan(){let v=q('#manualBarcode')?.value.trim();if(!v){toast('Enter a Barcode number.');return}scanNow()}
+function manualScan(){
+  if(window.ScanSafeScanner) return window.ScanSafeScanner.manual();
+  toast('The live scanner is unavailable. Reload the scanner page and try again.');
+}
 
 function syncLegacyUserPages(){
   if(!document.body.classList.contains('user-shell'))return;const u=currentState().user;
   const identity=q('.user-top .identity strong');if(identity)identity.textContent=u.name;
   if(location.pathname.endsWith('profile.html')){qa('.info-line').forEach(row=>{const b=row.querySelector('b'),sp=row.querySelector('span');if(!b||!sp)return;if(b.textContent.includes('Assigned Shelter'))sp.textContent=u.assignment?'Main School Building':'Waiting for assignment';if(b.textContent.includes('Assigned Space'))sp.textContent=u.assignment?formatSpaceName(u.assignment):'Not assigned yet'});const m=q('.profile-layout .muted');if(m)m.textContent=`Evacuee • ${u.checkedIn?'Checked-In':u.registrationStatus}`}
-  if(location.pathname.endsWith('my-information.html')){const bc=q('.barcode-card');if(bc&&!u.qrIssued)bc.innerHTML=`<h3 class="section-h">${ico('barcode')} Evacuee Barcode</h3><div class="space-placeholder"><b>QR not available yet.</b><br>Wait for admin approval and email confirmation.</div>`;else if(bc&&u.qrIssued)bc.innerHTML=`<h3 class="section-h">${ico('barcode')} Evacuee Barcode</h3><div class="prototype-qr-wrap">${qrMarkup(u.qrCode)}</div><p class="muted" style="font-size:9px">Present this Barcode to authorized shelter staff.</p>`}
+  if(location.pathname.endsWith('my-information.html')){const bc=q('.barcode-card');if(bc&&!u.qrIssued)bc.innerHTML=`<h3 class="section-h">${ico('barcode')} Evacuee Barcode</h3><div class="space-placeholder"><b>Barcode not available yet.</b><br>Wait for admin approval before barcode issuance.</div>`;else if(bc&&u.qrIssued)bc.innerHTML=`<h3 class="section-h">${ico('barcode')} Evacuee Barcode</h3><div class="prototype-qr-wrap">${qrMarkup(u.qrCode)}</div><p class="muted" style="font-size:9px">Present this Barcode to authorized shelter staff.</p>`}
 }
 
 function initUserBottomNav(){
   if(!document.body.classList.contains('user-shell'))return;
   q('#mobileMenuButton')?.remove();q('.mobile-nav-overlay')?.remove();document.body.classList.remove('mobile-nav-open');
-  if(q('.mobile-bottom-nav'))return;const path=location.pathname.split('/').pop();const nav=document.createElement('nav');nav.className='mobile-bottom-nav';const items=[['user-portal.html','home','Home'],['user-portal.html#qr','barcode','My Barcode'],['user-room.html','bed','My Space'],['user-notifications.html','bell','Alerts'],['profile.html','settings','Profile']];nav.innerHTML=items.map(([href,icon,label])=>`<a href="${href}" class="${(label==='Home'&&path==='user-portal.html')||(label==='My Space'&&path==='user-room.html')||(label==='Alerts'&&path==='user-notifications.html')||(label==='Profile'&&path==='profile.html')?'active':''}">${ico(icon)}<span>${label}</span></a>`).join('');document.body.appendChild(nav)
+  if(q('.mobile-bottom-nav'))return;
+  const path=location.pathname.split('/').pop(),hash=location.hash,nav=document.createElement('nav');
+  nav.className='mobile-bottom-nav';
+  const items=[['user-portal.html','home','Home'],['user-portal.html#qr','barcode','My Barcode'],['user-room.html','bed','My Space'],['user-needs.html','edit','Needs'],['user-notifications.html','bell','Alerts'],['profile.html','settings','Profile']];
+  nav.innerHTML=items.map(([href,icon,label])=>{
+    const base=href.split('#')[0];
+    const active=href.endsWith('#qr')?path==='user-portal.html'&&hash==='#qr':base==='user-portal.html'?path==='user-portal.html'&&hash!=='#qr':base===path;
+    return `<a href="${href}" class="${active?'active':''}">${ico(icon)}<span>${label}</span>${label==='Needs'?'<b class="needs-mobile-badge" data-needs-count hidden>0</b>':''}</a>`;
+  }).join('');
+  document.body.appendChild(nav);
 }
 function enhanceAdminNavigation(){
   const side=q('.admin-side');if(!side)return;

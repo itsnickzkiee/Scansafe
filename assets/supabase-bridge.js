@@ -71,6 +71,20 @@
     else console.error(message);
   }
 
+  function registrationResult(message,isError=false){
+    const box=document.getElementById('registrationResult');
+    if(box){
+      box.hidden=!message;
+      box.textContent=message||'';
+      box.className='registration-result'+(isError?' is-error':'');
+      box.setAttribute('role',isError?'alert':'status');
+    }
+    if(message && typeof window.toast==='function') window.toast(message);
+  }
+
+  let publicRegistrationInFlight=false;
+  let publicRegistrationCompletionMode=false;
+
   function normalizeProfileRpcResult(data){
     if(!data) return null;
     if(Array.isArray(data)) return data[0]||null;
@@ -169,6 +183,66 @@
     };
   };
 
+  function registrationRecoveryRpcMissing(error){
+    return ['PGRST202','42883'].includes(String(error?.code||'')) || /could not find.*function|function.*does not exist/i.test(String(error?.message||''));
+  }
+  async function repairMyRegistrationLink(sb=readyClient()){
+    if(!sb) throw new Error('ScanSafe backend is unavailable.');
+    const {data,error}=await sb.rpc('scansafe_repair_my_registration_link');
+    if(error){
+      if(registrationRecoveryRpcMissing(error)) throw new Error('Registration recovery is not installed yet. Run SUPABASE_AUTH_REGISTRATION_LINK_RECOVERY.sql in Supabase.');
+      throw error;
+    }
+    return data||{status:'completion_required',needs_registration_id:true};
+  }
+  function rememberRegistrationCompletion(user,profile){
+    sessionStorage.setItem('scansafeRegistrationCompletion','1');
+    sessionStorage.setItem('scansafeRegistrationCompletionEmail',user?.email||'');
+    sessionStorage.setItem('scansafeRegistrationCompletionName',profile?.full_name||user?.user_metadata?.full_name||'');
+  }
+  function clearRegistrationCompletion(){
+    sessionStorage.removeItem('scansafeRegistrationCompletion');
+    sessionStorage.removeItem('scansafeRegistrationCompletionEmail');
+    sessionStorage.removeItem('scansafeRegistrationCompletionName');
+  }
+  function goToRegistrationCompletion(){
+    const user=window.ScanSafeDB.session?.user,profile=window.ScanSafeDB.profile;
+    if(user) rememberRegistrationCompletion(user,profile);
+    location.href='index.html?completeRegistration=1';
+  }
+  window.ScanSafeCompleteRegistration=goToRegistrationCompletion;
+  async function configureRegistrationCompletionMode(){
+    if(mapPage()!=='index.html') return false;
+    const params=new URLSearchParams(location.search);
+    const requested=params.get('completeRegistration')==='1'||sessionStorage.getItem('scansafeRegistrationCompletion')==='1';
+    if(!requested) return false;
+    const sb=readyClient(); if(!sb) return false;
+    const {data,error}=await sb.auth.getSession(); if(error||!data?.session?.user) return false;
+    const session=data.session; window.ScanSafeDB.session=session;
+    const profile=await getProfile(session.user.id); if(profile?.role!=='evacuee') return false;
+    let recovery=null;
+    try{ recovery=await repairMyRegistrationLink(sb); }
+    catch(error){ uiError(error.message||'Registration recovery could not be checked.'); return false; }
+    if(recovery?.status!=='completion_required'&&!recovery?.needs_registration_id){ clearRegistrationCompletion(); location.replace('user-portal.html'); return true; }
+    publicRegistrationCompletionMode=true; rememberRegistrationCompletion(session.user,profile);
+    if(typeof window.openPublicRegistration==='function') window.openPublicRegistration();
+    const form=document.querySelector('.public-register'); if(form) form.dataset.registrationMode='complete';
+    const title=document.querySelector('.public-register .dialog-head h2'); if(title) title.textContent=recovery?.needs_registration_id&&recovery?.status!=='completion_required'?'Complete Registration ID':'Complete Registration';
+    const intro=document.querySelector('.public-register > p.muted'); if(intro) intro.textContent='Your ScanSafe login account is active, but the evacuee registration is incomplete. Complete the details below; admin approval will still control Barcode issuance.';
+    const name=document.getElementById('publicName'),email=document.getElementById('publicEmail');
+    if(name&&!name.value) name.value=profile.full_name||session.user.user_metadata?.full_name||sessionStorage.getItem('scansafeRegistrationCompletionName')||'';
+    if(email){ email.value=session.user.email||sessionStorage.getItem('scansafeRegistrationCompletionEmail')||''; email.readOnly=true; }
+    for(const id of ['publicPassword','publicConfirmPassword']){ const input=document.getElementById(id); if(input){ input.required=false; input.removeAttribute('minlength'); const field=input.closest('.field'); if(field) field.hidden=true; } }
+    if(recovery?.status!=='completion_required'){
+      try{ const account=await sb.rpc('get_my_scansafe_account'),ev=account?.data?.evacuee; const set=(id,value)=>{const el=document.getElementById(id);if(el&&value!=null&&value!=='')el.value=value;};
+        if(ev){ set('publicName',ev.full_name);set('publicAge',ev.age);set('publicGender',ev.gender);set('publicGroup',ev.group_size);set('publicNeeds',ev.needs_summary||'None');set('publicAddress',ev.address);set('publicBarangay',ev.barangay);set('publicCity',ev.city);set('publicValidIdType',ev.valid_id_type);set('publicValidIdNumber',ev.valid_id_number); }
+      }catch(error){ console.warn('ScanSafe registration prefill:',error.message); }
+    }
+    const button=document.getElementById('publicRegistrationSubmit'); if(button) button.textContent='Complete Registration';
+    registrationResult('Your login is active. Complete the missing registration so the admin can review it.');
+    return true;
+  }
+
   async function bootstrapSession(){
     const sb=readyClient();
     if(!sb) return;
@@ -208,7 +282,7 @@
       });
 
       if(code==='email_not_confirmed'){
-        uiError('This older test account was created before the current ScanSafe login setup. Please register a new evacuee account or ask the administrator to reset this test account.');
+        uiError('This account was created under an older authentication setup. ScanSafe no longer uses email confirmation. Please register a new evacuee account or have the administrator reset this test account.');
       }else if(code==='invalid_credentials'){
         uiError('Invalid email or password. Use the exact email and password created during registration.');
       }else if(code==='email_provider_disabled' || code==='provider_disabled'){
@@ -250,6 +324,19 @@
       return;
     }
 
+    if(profile.role==='evacuee'){
+      try{
+        const recovery=await repairMyRegistrationLink(sb);
+        if(recovery?.status==='completion_required'||recovery?.needs_registration_id){
+          rememberRegistrationCompletion(data.user,profile);
+          location.href='index.html?completeRegistration=1';
+          return;
+        }
+      }catch(linkError){
+        uiError(linkError.message||'Login succeeded, but ScanSafe could not verify the registration link.');
+        return;
+      }
+    }
     localStorage.setItem('scanSafeLoginRole', profile.role==='evacuee'?'user':profile.role);
     if(typeof window.showScanSafeLoginSplash==='function'){
       window.showScanSafeLoginSplash(profile.role==='evacuee'?'user-portal.html':'admin-dashboard.html');
@@ -259,6 +346,10 @@
   }
 
   async function supabaseLogout(){
+    window.ScanSafeOperations?.reset();
+    window.ScanSafeAppPromo?.reset();
+    window.ScanSafeMedia?.reset();
+    window.ScanSafeNotifications?.reset();
     const sb=readyClient();
     if(sb) await sb.auth.signOut();
     localStorage.removeItem('scanSafeLoginRole');
@@ -271,19 +362,27 @@
 
   async function submitPublicRegistration(event){
     event.preventDefault();
+    if(publicRegistrationInFlight) return;
     const sb=readyClient();
     if(!sb){
       if(typeof toast==='function') toast('ScanSafe backend is unavailable. Registration was not submitted.');
       return;
     }
 
+    const sessionResult=await sb.auth.getSession();
+    const existingSession=sessionResult?.data?.session||null;
+    const completingExisting=!!(publicRegistrationCompletionMode&&existingSession?.user?.id);
     const password=document.getElementById('publicPassword')?.value||'';
     const confirmPassword=document.getElementById('publicConfirmPassword')?.value||'';
-    if(password.length<8){ if(typeof toast==='function') toast('Password must be at least 8 characters.'); return; }
-    if(password!==confirmPassword){ if(typeof toast==='function') toast('Password and confirm password do not match.'); return; }
+    if(!completingExisting){
+      if(password.length<8){ if(typeof toast==='function') toast('Password must be at least 8 characters.'); return; }
+      if(password!==confirmPassword){ if(typeof toast==='function') toast('Password and confirm password do not match.'); return; }
+    }
 
     const file=document.getElementById('publicValidIdImage')?.files?.[0]||null;
+    if(!file){registrationResult('Please upload your valid ID image before submitting.',true);return;}
     if(file && file.size>2*1024*1024){ if(typeof toast==='function') toast('Valid ID image must be 2 MB or smaller.'); return; }
+    if(!['image/jpeg','image/png','image/webp'].includes(String(file.type||''))){registrationResult('Use a JPG, PNG or WEBP valid ID image.',true);return;}
 
     const payload={
       p_full_name:(document.getElementById('publicName')?.value||'').trim(),
@@ -303,9 +402,33 @@
       if(typeof toast==='function') toast('Please complete all required registration fields.');
       return;
     }
+    if(completingExisting){
+      if(String(existingSession.user.email||'').toLowerCase()!==payload.p_email){ registrationResult('The registration email must match the signed-in ScanSafe account.',true); return; }
+      publicRegistrationInFlight=true; const submitButton=document.getElementById('publicRegistrationSubmit');
+      if(submitButton){submitButton.disabled=true;submitButton.textContent='Saving...';} registrationResult('');
+      try{
+        const {data,error}=await sb.rpc('scansafe_complete_my_registration',payload); if(error) throw error; const code=data?.registration_code||'your registration';
+        if(!window.ScanSafeMedia?.uploadRegistrationId) throw new Error('The registration ID upload service is unavailable. Reload ScanSafe and try again.');
+        if(window.ScanSafeMedia?.init) await window.ScanSafeMedia.init({getClient:readyClient,getContext:()=>({userId:existingSession.user.id,role:'evacuee',profile:window.ScanSafeDB.profile||{id:existingSession.user.id,full_name:payload.p_full_name,role:'evacuee'}})});
+        const uploaded=await window.ScanSafeMedia.uploadRegistrationId({file,ownerId:existingSession.user.id});
+        if(!uploaded?.valid_id?.path) throw new Error('The valid ID image upload was not confirmed.');
+        clearRegistrationCompletion(); publicRegistrationCompletionMode=false;
+        registrationResult('Registration '+code+' is complete and pending admin approval. Your Barcode will be issued only after approval.');
+        if(typeof window.closePublicRegistration==='function') window.closePublicRegistration(); setTimeout(()=>location.replace('user-portal.html'),250);
+      }catch(error){ registrationResult('Registration could not be completed. '+(error?.message||'Please try again.'),true); }
+      finally{ publicRegistrationInFlight=false; if(submitButton){submitButton.disabled=false;submitButton.textContent='Complete Registration';} }
+      return;
+    }
 
-    // Create the Supabase Auth account first. Password is handled by Supabase Auth
-    // and is never written to ScanSafe tables or localStorage.
+    publicRegistrationInFlight=true;
+    const submitButton=document.getElementById('publicRegistrationSubmit');
+    if(submitButton){submitButton.disabled=true;submitButton.textContent='Submitting...';}
+    let temporarySession=false;
+    let registrationSaved=false;
+    registrationResult('');
+    try{
+    // Passwords stay inside Supabase Auth calls. Registration approval still
+    // controls barcode issuance; it does not control account sign-in.
     const {data:signupData,error:signupError}=await sb.auth.signUp({
       email:payload.p_email,
       password,
@@ -335,25 +458,71 @@
       return;
     }
 
-    payload.p_auth_user_id=signupData.user.id;
-    const {data,error}=await sb.rpc('submit_public_registration_account', payload);
-    if(error){
-      console.error(error);
-      if(typeof toast==='function') toast('Account was created, but registration could not be saved. '+error.message);
+    if(Array.isArray(signupData.user.identities) && signupData.user.identities.length===0){
+      registrationResult('This email may already have a ScanSafe account. Log in using your existing email and password.',true);
       return;
     }
 
-    if(typeof window.closePublicRegistration==='function') window.closePublicRegistration();
-
-    if(typeof toast==='function'){
-      toast(
-        'Account created. Registration '+String(data||'')+
-        ' is pending admin approval. You may log in now using the same email and password; no QR is available until approval.'
-      );
+    let authSession=signupData.session||null;
+    if(!authSession){
+      // Compatibility when the backend returns a user without a session. This
+      // succeeds only if normal password sign-in is allowed by Supabase.
+      const signIn=await sb.auth.signInWithPassword({email:payload.p_email,password});
+      if(!signIn.error && signIn.data?.session?.user?.id===signupData.user.id) authSession=signIn.data.session;
+    }
+    if(authSession){
+      temporarySession=true;
+      window.ScanSafeDB.session=authSession;
+      window.ScanSafeDB.profile=null;
     }
 
-    // Do not keep a newly-created evacuee signed in on the public/admin login page.
-    if(signupData.session) await sb.auth.signOut();
+    payload.p_auth_user_id=signupData.user.id;
+    let registrationData=null,registrationError=null;
+    { const result=await sb.rpc('submit_public_registration_account',payload); registrationData=result.data; registrationError=result.error; }
+    if(registrationError&&authSession){ const ownPayload={...payload}; delete ownPayload.p_auth_user_id; const fallback=await sb.rpc('scansafe_complete_my_registration',ownPayload); if(!fallback.error){registrationData=fallback.data?.registration_code||null;registrationError=null;} else console.warn('ScanSafe authenticated registration fallback:',fallback.error.message); }
+    if(registrationError){ console.error(registrationError); registrationResult('Account was created, but the registration could not be linked. Log in with this account and ScanSafe will open Complete Registration automatically.',true); return; }
+    const data=typeof registrationData==='string'?registrationData:registrationData?.registration_code;
+    if(typeof data!=='string'||!data.trim()) throw new Error('Registration confirmation was not received. Please check the account before submitting again.');
+    registrationSaved=true;
+    const loginEmail=document.getElementById('loginUsername');
+    if(loginEmail) loginEmail.value=payload.p_email;
+
+    if(!authSession){
+      registrationResult('Registration '+data+' is saved, but this Supabase project is still requiring email confirmation. ScanSafe does not use email confirmation. Turn Confirm Email OFF in Supabase Authentication, then create a new test account.',true);
+      if(typeof window.closePublicRegistration==='function') window.closePublicRegistration();
+      return;
+    }
+    if(!window.ScanSafeMedia?.uploadRegistrationId) throw new Error('The ID upload service is unavailable. Reload ScanSafe and try again.');
+    if(window.ScanSafeMedia?.init){
+      await window.ScanSafeMedia.init({
+        getClient:readyClient,
+        getContext:()=>({
+          userId:signupData.user.id,
+          role:'evacuee',
+          profile:{id:signupData.user.id,full_name:payload.p_full_name,role:'evacuee'}
+        })
+      });
+    }
+    const uploaded=await window.ScanSafeMedia.uploadRegistrationId({file,ownerId:signupData.user.id});
+    if(!uploaded?.valid_id?.path) throw new Error('The ID image upload was not confirmed. Upload it from Profile after signing in.');
+
+    if(typeof window.closePublicRegistration==='function') window.closePublicRegistration();
+
+    registrationResult('Registration '+data+' and your ID image have been saved. You may log in now using the same email and password. Your barcode will be issued after admin approval.');
+    for(const id of ['publicPassword','publicConfirmPassword']){const input=document.getElementById(id);if(input) input.value='';}
+    }catch(error){
+      registrationResult((registrationSaved?'Your registration is saved, but the ID image upload did not finish. Log in again and ScanSafe will reopen Complete Registration. ':'Registration could not be completed. ')+(error?.message||'Please try again.'),true);
+      if(registrationSaved && typeof window.closePublicRegistration==='function') window.closePublicRegistration();
+    }finally{
+      if(temporarySession){
+        try{await sb.auth.signOut();}catch(error){console.warn('ScanSafe registration session cleanup failed');}
+        window.ScanSafeDB.session=null;
+        window.ScanSafeDB.profile=null;
+        window.ScanSafeMedia?.reset();
+      }
+      publicRegistrationInFlight=false;
+      if(submitButton){submitButton.disabled=false;submitButton.textContent='Submit Registration';}
+    }
   }
 
 
@@ -399,9 +568,36 @@
     return d.toLocaleDateString();
   }
 
+  function lifecycleDate(value){
+    if(!value) return 'Not recorded';
+    const d=new Date(value);
+    return Number.isNaN(d.getTime())?'Not recorded':d.toLocaleString();
+  }
+
+  function lifecycleDuration(arrival,departure,seconds){
+    let total=Number(seconds);
+    if(!Number.isFinite(total) && arrival){
+      const start=new Date(arrival).getTime();
+      const end=departure?new Date(departure).getTime():Date.now();
+      if(Number.isFinite(start)&&Number.isFinite(end)) total=Math.max(0,Math.floor((end-start)/1000));
+    }
+    if(!Number.isFinite(total)) return 'Not recorded';
+    const days=Math.floor(total/86400);
+    const hours=Math.floor((total%86400)/3600);
+    const minutes=Math.floor((total%3600)/60);
+    const parts=[];
+    if(days) parts.push(days+'d');
+    if(hours) parts.push(hours+'h');
+    if(minutes || !parts.length) parts.push(minutes+'m');
+    return parts.join(' ');
+  }
+
   function adminLiveStatus(row){
+    if(String(row.current_status||'').trim().toLowerCase()==='released') return 'Released';
     if(row.approval_status==='approved'){
-      return ['accommodated','checked_in'].includes(row.current_status)?'Checked-In':'Approved';
+      return ['accommodated','checked_in'].includes(String(row.current_status||'').toLowerCase())
+        ? 'Accommodated'
+        : 'Approved';
     }
     if(row.approval_status==='rejected') return 'Rejected';
     return 'Pending Approval';
@@ -434,6 +630,10 @@
       qrCode:row.barcode_value || null,
       assignment:row.assigned_space_code || null,
       assignmentName:row.assigned_space_name || null,
+      dbGroupId:Number(row.group_id||0)||null,
+      stayStatus:row.stay_status || null,
+      arrivalTime:row.arrival_time || null,
+      departureTime:row.departure_time || null,
       contactNumber:row.contact_number || ''
     };
   }
@@ -525,13 +725,48 @@
       : `<tr><td colspan="10" style="text-align:center;padding:24px;color:#7d8998">No evacuee records found in Supabase.</td></tr>`;
   }
 
-  function showAdminLiveEvacuee(id){
+  async function loadAdminGroupStay(source){
+    if(!source?.group_id || source.__stayLoaded) return source;
+    source.__stayLoaded=true;
+    const sb=readyClient();
+    if(!sb) return source;
+    try{
+      const {data,error}=await sb.rpc('get_scansafe_staff_group_stay',{
+        p_group_id:Number(source.group_id)
+      });
+      if(error){
+        const missing=error.code==='PGRST202'||error.code==='42883'||
+          /could not find.*get_scansafe_staff_group_stay|function.*does not exist/i.test(error.message||'');
+        if(!missing) console.warn('ScanSafe staff stay:',error.message);
+        return source;
+      }
+      if(data){
+        source.stay_status=data.stay_status||null;
+        source.arrival_time=data.arrival_time||null;
+        source.departure_time=data.departure_time||null;
+        source.stay_duration_seconds=data.stay_duration_seconds??null;
+        source.readmission_ready=data.readmission_ready===true;
+        source.cooldown_remaining_seconds=Number(data.cooldown_remaining_seconds||0);
+        source.cooldown_until=data.cooldown_until||null;
+        source.stay_display_status=data.display_status||null;
+        source.previous_stay=data.previous_stay||null;
+        if(!source.assigned_space_name && data.space_name) source.assigned_space_name=data.space_name;
+      }
+    }catch(error){
+      console.warn('ScanSafe staff stay:',error);
+    }
+    return source;
+  }
+
+  async function showAdminLiveEvacuee(id){
     const box=document.querySelector('#evacDetail');
     if(!box) return;
 
-    const row=adminLiveCache.evacuees
-      .map(adminLiveRequest)
-      .find(x=>String(x.evacueeId)===String(id) || String(x.id)===String(id));
+    const source=adminLiveCache.evacuees
+      .find(x=>String('EV-'+String(x.evacuee_id).padStart(3,'0'))===String(id) ||
+        String(x.registration_code||'')===String(id));
+    if(source) await loadAdminGroupStay(source);
+    const row=source?adminLiveRequest(source):null;
 
     if(!row){
       box.innerHTML='<div class="space-placeholder">Evacuee record not found in Supabase.</div>';
@@ -539,39 +774,175 @@
     }
 
     const canReview=row.approvalStatus==='pending';
+    const canRelease=row.approvalStatus==='approved' &&
+      !!row.arrivalTime &&
+      !!row.assignment &&
+      !!row.dbGroupId;
+
     const barcode=row.barcodeValue
       ? `<div class="prototype-qr-wrap">${typeof qrMarkup==='function'?qrMarkup(row.barcodeValue):adminLiveEsc(row.barcodeValue)}</div>`
       : `<div class="space-placeholder" style="margin-top:12px">Barcode not issued yet.</div>`;
 
+    const readmissionReady=source?.readmission_ready===true;
+    const stayStatus=readmissionReady
+      ? 'Ready for Readmission'
+      : String(row.currentStatus||'').toLowerCase()==='released'
+        ? 'Released / Cooldown'
+        : row.arrivalTime
+          ? 'Accommodated / Checked In'
+          : row.approvalStatus==='approved'
+            ? 'Approved — Waiting for Check-In'
+            : row.status;
+    const previousStay=source?.previous_stay||null;
+
     box.innerHTML=`
-      <div style="display:flex;justify-content:space-between;gap:8px">
-        <h3 class="section-h">${typeof ico==='function'?ico('user'):''} Evacuee Details</h3>
-        ${canReview
-          ? `<button class="btn red" onclick="reviewRegistration('${adminLiveEsc(row.id)}')">Review</button>`
-          : ''}
-      </div>
-      <div class="detail-top">
-        <div class="person-round">${typeof ico==='function'?ico('user','xl'):''}</div>
+      <div class="admin-detail-heading">
         <div>
-          <h2 style="font-size:16px;margin:0 0 4px">${adminLiveEsc(row.name)}</h2>
-          <div class="muted" style="font-size:10px">ID: ${adminLiveEsc(row.evacueeId)}</div>
-          <div style="margin-top:7px">${typeof statusPill==='function'?statusPill(row.status):adminLiveEsc(row.status)}</div>
+          <h3 class="section-h">${typeof ico==='function'?ico('user'):''} Evacuee Details</h3>
+          <p class="muted admin-detail-sub">Registration, barcode, accommodation and shelter-stay lifecycle.</p>
+        </div>
+        <div class="admin-detail-actions">
+          ${canReview?`<button class="btn red" onclick="reviewRegistration('${adminLiveEsc(row.id)}')">Review</button>`:''}
+          ${canRelease?`<button class="btn out release-stay-button" onclick="ScanSafeRelease.open(${Number(row.dbGroupId)},'${adminLiveEsc(row.name).replaceAll("'","&#39;")}',${Number(row.group||1)})">Release ${row.group>1?'Evacuee Group':'Evacuee'}</button>`:''}
         </div>
       </div>
+
+      <div class="detail-top admin-detail-person">
+        <div class="person-round">${typeof ico==='function'?ico('user','xl'):''}</div>
+        <div>
+          <h2>${adminLiveEsc(row.name)}</h2>
+          <div class="muted">ID: ${adminLiveEsc(row.evacueeId)}</div>
+          <div class="admin-status-row">${typeof statusPill==='function'?statusPill(row.status):adminLiveEsc(row.status)}</div>
+        </div>
+      </div>
+
+      <section class="admin-stay-card ${readmissionReady?'is-ready':String(row.currentStatus||'').toLowerCase()==='released'?'is-released':canRelease?'is-active':''}">
+        <div class="admin-stay-card-head">
+          <div>
+            <small>Shelter Stay</small>
+            <strong>${adminLiveEsc(stayStatus)}</strong>
+          </div>
+          <span class="stay-state-dot"></span>
+        </div>
+        <div class="admin-stay-metrics">
+          <div><small>Arrival Time</small><b>${adminLiveEsc(readmissionReady?'Not started':lifecycleDate(row.arrivalTime))}</b></div>
+          <div><small>Departure Time</small><b>${adminLiveEsc(readmissionReady?'--':lifecycleDate(row.departureTime))}</b></div>
+          <div><small>Stay Duration</small><b>${adminLiveEsc(readmissionReady?'--':row.arrivalTime?lifecycleDuration(row.arrivalTime,row.departureTime,source?.stay_duration_seconds):'Not started')}</b></div>
+          <div><small>Assigned Space</small><b>${adminLiveEsc(readmissionReady?'Not assigned':row.assignmentName||row.assignment||'Not assigned')}</b></div>
+        </div>
+        ${previousStay?`<div class="admin-previous-stay"><small>Previous Shelter Stay</small><b>${adminLiveEsc(lifecycleDate(previousStay.arrival_time))} → ${adminLiveEsc(lifecycleDate(previousStay.departure_time))}</b><span>${adminLiveEsc(previousStay.space_name||'Previous space not recorded')} • ${adminLiveEsc(lifecycleDuration(previousStay.arrival_time,previousStay.departure_time,previousStay.stay_duration_seconds))}</span></div>`:''}
+      </section>
+
       ${barcode}
-      <div class="detail-list">
+
+      <div class="detail-list admin-profile-list">
         <div class="detail-line"><b>Email</b><span>${adminLiveEsc(row.email||'Not provided')}</span></div>
         <div class="detail-line"><b>Contact Number</b><span>${adminLiveEsc(row.contactNumber||'Not provided')}</span></div>
         <div class="detail-line"><b>Age / Gender</b><span>${adminLiveEsc(row.age)} | ${adminLiveEsc(row.gender)}</span></div>
         <div class="detail-line"><b>Group Size</b><span>${row.group} member${row.group===1?'':'s'}</span></div>
         <div class="detail-line"><b>Barcode Status</b><span>${row.qrIssued?'Issued':'Not Issued'}</span></div>
-        <div class="detail-line"><b>Accommodation</b><span>${adminLiveEsc(row.assignmentName||row.assignment||'Not assigned yet')}</span></div>
+        <div class="detail-line"><b>Accommodation</b><span>${adminLiveEsc(row.assignmentName||row.assignment||(row.currentStatus==='released'?'Released':'Not assigned yet'))}</span></div>
         <div class="detail-line"><b>Special Needs</b><span>${adminLiveEsc(row.needs||'None')}</span></div>
         <div class="detail-line"><b>Address</b><span>${adminLiveEsc(row.address||'Not provided')}</span></div>
       </div>`;
 
     if(window.ScanSafeBarcode?.render) setTimeout(()=>window.ScanSafeBarcode.render(),0);
   }
+
+  let scanSafeReleaseState={groupId:null,name:'',groupSize:1,busy:false};
+
+  function ensureScanSafeReleaseModal(){
+    let modal=document.getElementById('scanSafeReleaseModal');
+    if(modal) return modal;
+    modal=document.createElement('div');
+    modal.id='scanSafeReleaseModal';
+    modal.className='release-stay-modal';
+    modal.hidden=true;
+    modal.innerHTML=`
+      <div class="release-stay-backdrop" data-release-close></div>
+      <section class="release-stay-dialog" role="dialog" aria-modal="true" aria-labelledby="releaseStayTitle">
+        <div class="release-stay-icon">${typeof ico==='function'?ico('logout'):''}</div>
+        <h2 id="releaseStayTitle">Release Shelter Stay</h2>
+        <p id="releaseStayCopy">Confirm that this evacuee has departed the evacuation center.</p>
+        <div class="release-stay-warning" id="releaseStayWarning"></div>
+        <label for="releaseStayReason">Release reason</label>
+        <textarea id="releaseStayReason" maxlength="500" rows="3" placeholder="e.g. Family returned home safely"></textarea>
+        <div class="release-stay-actions">
+          <button type="button" class="btn out" data-release-close>Cancel</button>
+          <button type="button" class="btn red" id="releaseStayConfirm">Confirm Release</button>
+        </div>
+        <p class="release-stay-feedback" id="releaseStayFeedback" role="status" aria-live="polite"></p>
+      </section>`;
+    document.body.appendChild(modal);
+    modal.querySelectorAll('[data-release-close]').forEach(el=>el.addEventListener('click',()=>window.ScanSafeRelease.close()));
+    modal.querySelector('#releaseStayConfirm')?.addEventListener('click',()=>window.ScanSafeRelease.confirm());
+    return modal;
+  }
+
+  window.ScanSafeRelease={
+    open(groupId,name,groupSize=1){
+      if(!groupId) return;
+      const modal=ensureScanSafeReleaseModal();
+      scanSafeReleaseState={groupId:Number(groupId),name:String(name||'Evacuee'),groupSize:Number(groupSize||1),busy:false};
+      modal.hidden=false;
+      document.body.classList.add('release-stay-open');
+      const copy=modal.querySelector('#releaseStayCopy');
+      const warning=modal.querySelector('#releaseStayWarning');
+      const reason=modal.querySelector('#releaseStayReason');
+      const feedback=modal.querySelector('#releaseStayFeedback');
+      if(copy) copy.textContent='Release '+scanSafeReleaseState.name+' from the current shelter stay?';
+      if(warning) warning.textContent=scanSafeReleaseState.groupSize>1
+        ? 'This will release all '+scanSafeReleaseState.groupSize+' people in this registration group, close the active assignment, and free the occupied capacity.'
+        : 'This will close the active assignment and free the occupied capacity.';
+      if(reason) reason.value='';
+      if(feedback) feedback.textContent='';
+      setTimeout(()=>reason?.focus(),0);
+    },
+    close(){
+      if(scanSafeReleaseState.busy) return;
+      const modal=document.getElementById('scanSafeReleaseModal');
+      if(modal) modal.hidden=true;
+      document.body.classList.remove('release-stay-open');
+      scanSafeReleaseState={groupId:null,name:'',groupSize:1,busy:false};
+    },
+    async confirm(){
+      const modal=ensureScanSafeReleaseModal();
+      const reason=modal.querySelector('#releaseStayReason')?.value.trim()||'';
+      const feedback=modal.querySelector('#releaseStayFeedback');
+      const button=modal.querySelector('#releaseStayConfirm');
+      if(!reason){
+        if(feedback) feedback.textContent='Enter a release reason before confirming.';
+        return;
+      }
+      const sb=readyClient();
+      if(!sb){
+        if(feedback) feedback.textContent='Backend unavailable. Nothing was changed.';
+        return;
+      }
+      scanSafeReleaseState.busy=true;
+      if(button){button.disabled=true;button.textContent='Releasing...';}
+      try{
+        const {data,error}=await sb.rpc('release_scansafe_group',{
+          p_group_id:scanSafeReleaseState.groupId,
+          p_reason:reason
+        });
+        if(error) throw error;
+        if(feedback) feedback.textContent='Released successfully. Departure time and shelter-stay history were recorded.';
+        if(typeof toast==='function') toast(scanSafeReleaseState.name+' released. Occupancy updated.');
+        await Promise.allSettled([loadAdminLiveSnapshot(),loadAccommodationState(),window.ScanSafeNeeds?.refresh?.()]);
+        setTimeout(()=>{
+          scanSafeReleaseState.busy=false;
+          if(button){button.disabled=false;button.textContent='Confirm Release';}
+          window.ScanSafeRelease.close();
+        },450);
+        return data;
+      }catch(error){
+        scanSafeReleaseState.busy=false;
+        if(button){button.disabled=false;button.textContent='Confirm Release';}
+        if(feedback) feedback.textContent=error?.message||'Release failed. No confirmed change was made.';
+      }
+    }
+  };
 
   const adminLivePages=new Set([
     'admin-dashboard.html','evacuees.html','shelter-room.html',
@@ -689,10 +1060,12 @@
 
   // Use existing RLS-protected tables when the optional snapshot RPC has not
   // been installed. Page through every record so counts are never capped at 1000.
-  async function adminReadAll(sb,table,columns,orderColumn){
+  async function adminReadAll(sb,table,columns,orderColumn,filters={}){
     const rows=[];
     for(let offset=0;;offset+=1000){
-      const {data,error}=await sb.from(table).select(columns).order(orderColumn,{ascending:false}).range(offset,offset+999);
+      let query=sb.from(table).select(columns).order(orderColumn,{ascending:false}).range(offset,offset+999);
+      for(const [column,value] of Object.entries(filters)) query=query.eq(column,value);
+      const {data,error}=await query;
       if(error) throw error;
       rows.push(...(data||[]));
       if(!data || data.length<1000) return rows;
@@ -726,7 +1099,8 @@
       const assignment=assignmentByGroup.get(String(row.group_id));
       const space=spaceById.get(String(assignment?.space_id));
       return {...row,barcode_value:row.approval_status==='approved'?barcode?.barcode_value||null:null,
-        assigned_space_code:space?.space_code||null,assigned_space_name:space?.space_name||null};
+        assigned_space_code:space?.space_code||null,
+        assigned_space_name:space?.space_name||null};
     });
     const hasSpaces=results[1].status==='fulfilled';
     const capacity=spaces.reduce((n,row)=>n+Number(row.capacity||0),0);
@@ -800,16 +1174,16 @@
       }
       mapDbCache.spaces.clear();
       for(const row of adminLiveCache.spaces){
-        mapDbCache.spaces.set(row.space_code,row);
+        mapDbCache.spaces.set(normalizeMapSpaceCode(row.space_code),row);
       }
       mapDbCache.ready=true;
-      window.getDynamicOccupancy=id=>Number(mapDbCache.spaces.get(id)?.current_occupancy||0);
+      window.getDynamicOccupancy=id=>Number(mapDbCache.spaces.get(normalizeMapSpaceCode(id))?.current_occupancy||0);
       window.getSpaceStatus=id=>{
-        const row=mapDbCache.spaces.get(id);
+        const row=mapDbCache.spaces.get(normalizeMapSpaceCode(id));
         return row?normalizeDbSpaceStatus(row):'full';
       };
       window.getAvailableSlots=id=>{
-        const row=mapDbCache.spaces.get(id);
+        const row=mapDbCache.spaces.get(normalizeMapSpaceCode(id));
         return row?Math.max(0,Number(row.capacity||0)-Number(row.current_occupancy||0)):0;
       };
       for(const row of adminLiveCache.spaces){
@@ -821,6 +1195,10 @@
       renderAdminLiveDashboard();
       if(typeof window.renderSpaces==='function') window.renderSpaces();
       if(typeof window.renderRooms==='function') window.renderRooms();
+      if(mapPage()==='shelter-room.html'){
+        installAdminMapMonitoring();
+        await loadAdminMapOccupants();
+      }
       const selectedSpace=document.querySelector('[data-space].selected')?.dataset.space;
       if(selectedSpace && typeof window.selectSpace==='function') window.selectSpace(selectedSpace);
       const selectedRoom=document.querySelector('[data-room].selected')?.dataset.room;
@@ -841,6 +1219,42 @@
     }
     return adminLiveRefreshPromise;
   }
+
+  window.ScanSafeMapDebug={
+    inspect:()=>({
+      page:mapPage(),
+      displayMode:'occupant_list',
+      spaces:[...mapDbCache.spaces.values()],
+      activeAssignments:mapDbCache.activeAssignments||[],
+      hotspotCodes:[...document.querySelectorAll('.map-hotspot[data-space]')].map(node=>normalizeMapSpaceCode(node.dataset.space)),
+      occupants:[...mapDbCache.occupants.entries()].map(([space,rows])=>({space,rows})),
+      renderedMarkers:[...document.querySelectorAll('.map-occupant-overlay')].map(node=>({
+        space_code:normalizeMapSpaceCode(node.dataset.space),
+        avatars:node.querySelectorAll('.map-occupant-avatar').length,
+        label:node.querySelector('.map-occupant-overlay-label')?.textContent||'',
+        left:node.style.left,top:node.style.top
+      })),
+      unmatchedSpaceCodes:[...new Set((mapDbCache.activeAssignments||[]).map(row=>normalizeMapSpaceCode(row.space_code)))]
+        .filter(code=>!code || ![...document.querySelectorAll('.map-hotspot[data-space]')].some(node=>normalizeMapSpaceCode(node.dataset.space)===code)),
+      occupantDebug:{...mapDbCache.occupantDebug,
+        listedCount:document.querySelectorAll('#spaceDetail .map-occupant-row').length,
+        renderedCount:document.querySelectorAll('.map-occupant-overlay .map-occupant-avatar').length},
+      adminAssignments:(adminLiveCache.evacuees||[])
+        .filter(row=>row.assigned_space_code)
+        .map(row=>({
+          name:row.full_name,
+          group_id:row.group_id,
+          space_code:row.assigned_space_code,
+          status:row.current_status,
+          approval_status:row.approval_status
+        }))
+    }),
+    refresh:async()=>{
+      await loadAdminLiveSnapshot();
+      await loadAccommodationState();
+      return window.ScanSafeMapDebug.inspect();
+    }
+  };
 
   window.ScanSafeAdminLive={
     refresh:loadAdminLiveSnapshot,
@@ -899,7 +1313,11 @@
   // Phase 4: Supabase-backed Accommodation Map / Assignment
   // This changes behavior only. Existing HTML/CSS/map design stays untouched.
   // =========================================================
-  const mapDbCache={ spaces:new Map(), groups:new Map(), ready:false };
+  const mapDbCache={ spaces:new Map(), groups:new Map(), occupants:new Map(), ready:false,ownerId:null,availabilityState:'unavailable',error:null,revision:0 };
+
+  function normalizeMapSpaceCode(value){
+    return String(value||'').trim().toUpperCase();
+  }
 
   function mapPage(){
     return (location.pathname.split('/').pop()||'').toLowerCase();
@@ -914,8 +1332,9 @@
   }
 
   function syncSpaceIntoExistingMap(row){
-    if(typeof HALLWAY_SPACES==='undefined' || !row?.space_code || !HALLWAY_SPACES[row.space_code]) return;
-    const d=HALLWAY_SPACES[row.space_code];
+    const code=normalizeMapSpaceCode(row?.space_code);
+    if(typeof HALLWAY_SPACES==='undefined' || !code || !HALLWAY_SPACES[code]) return;
+    const d=HALLWAY_SPACES[code];
     d.name=row.space_name || (row.space_code==='ML'?'Main Lobby':'Hallway '+row.space_code);
     d.cap=Number(row.capacity||0);
     d.occ=Number(row.current_occupancy||0);
@@ -923,25 +1342,216 @@
     if(row.space_type) d.type=row.space_type==='hallway'?'Designated Corridor Space':row.space_type==='corridor'?'Designated Corridor Space':row.space_type==='other'?'Designated Accommodation Space':d.type;
   }
 
+  function mapOccupantInitials(name=''){
+    return String(name||'Evacuee').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase()||'EV';
+  }
+
+  async function adminMapDirectAssignmentOccupants(sb){
+    const results=await Promise.allSettled([
+      adminReadAll(sb,'accommodation_assignments','*','assignment_id',{assignment_status:'active'}),
+      adminReadAll(sb,'evacuees','evacuee_id,group_id,full_name,current_status','evacuee_id'),
+      adminReadAll(sb,'evacuee_groups','group_id,group_size','group_id')
+    ]);
+    if(results[0].status==='rejected') throw results[0].reason;
+    const optional=index=>results[index].status==='fulfilled'?results[index].value:[];
+    const evacByGroup=new Map();
+    for(const row of optional(1).sort((a,b)=>Number(a.evacuee_id)-Number(b.evacuee_id))){
+      if(!evacByGroup.has(String(row.group_id))) evacByGroup.set(String(row.group_id),row);
+    }
+    const groupById=new Map(optional(2).map(row=>[String(row.group_id),row]));
+    const spaceById=new Map([...mapDbCache.spaces.values()].map(row=>[String(row.space_id),row]));
+    const assignments=results[0].value.filter(row=>row.assignment_status==='active').map(row=>({
+      ...row,space_code:normalizeMapSpaceCode(spaceById.get(String(row.space_id))?.space_code)
+    }));
+    const rows=assignments.map(asg=>{
+      const ev=evacByGroup.get(String(asg.group_id));
+      const space=spaceById.get(String(asg.space_id));
+      // A missing photo/member detail must never hide a real active assignment.
+      return {...asg,space_name:space?.space_name||asg.space_code,
+        evacuee_id:ev?.evacuee_id,full_name:ev?.full_name||'Evacuee',
+        group_size:Number(asg.occupant_count||groupById.get(String(asg.group_id))?.group_size||1),
+        current_status:ev?.current_status||'',arrival_time:null,
+        map_status:mapOccupantCheckedIn(ev)?'checked_in':'assigned',source:'active_assignment'};
+    });
+    return {assignments,rows,metadataErrors:results.slice(1).filter(result=>result.status==='rejected').map(result=>result.reason?.message||String(result.reason))};
+  }
+
+  function mapOccupantCheckedIn(row){
+    const status=String(row?.current_status||'').trim().toLowerCase().replace(/[- ]/g,'_');
+    return !!row?.arrival_time || row?.map_status==='checked_in' || ['checked_in','checkedin'].includes(status);
+  }
+
+  async function loadAdminMapOccupants(){
+    if(mapPage()!=='shelter-room.html') return [];
+    const sb=readyClient();
+    const ownerId=window.ScanSafeDB.session?.user?.id;
+    const revision=mapDbCache.occupantRevision=(mapDbCache.occupantRevision||0)+1;
+    const current=()=>revision===mapDbCache.occupantRevision && ownerId===window.ScanSafeDB.session?.user?.id &&
+      ['admin','staff'].includes(window.ScanSafeDB.profile?.role);
+    if(!sb || !ownerId || !current()) return [];
+    let result;
+    try{
+      result=await adminMapDirectAssignmentOccupants(sb);
+    }catch(error){
+      if(current()) mapDbCache.occupantDebug={source:'accommodation_assignments',assignmentError:error.message||String(error)};
+      console.error('ScanSafe active map assignments:',error?.message||error);
+      return [];
+    }
+    if(!current()) return [];
+    const {rows,assignments,metadataErrors}=result;
+    mapDbCache.activeAssignments=assignments;
+    mapDbCache.occupantDebug={source:'accommodation_assignments',assignmentError:null,metadataErrors,rpcError:null};
+    mapDbCache.occupants.clear();
+    for(const row of rows){
+      const key=normalizeMapSpaceCode(row.space_code);
+      if(!key) continue;
+      if(!mapDbCache.occupants.has(key)) mapDbCache.occupants.set(key,[]);
+      mapDbCache.occupants.get(key).push(row);
+    }
+    const render=()=>{
+      if(!current()) return;
+      clearAdminMapOccupantMarkers();
+      const selected=document.querySelector('[data-space].selected')?.dataset.space;
+      if(selected) renderAdminMapSpaceDetail(selected);
+    };
+    render();
+    // Current Occupants uses active assignments immediately; optional details
+    // and profile photos enrich the list without delaying it.
+    void (async()=>{
+      try{
+        const {data,error}=await sb.rpc('get_scansafe_active_map_occupants');
+        if(!current()) return;
+        if(error) throw error;
+        if(!Array.isArray(data)) throw new Error('Invalid map occupant details response.');
+        const details=new Map(data.map(row=>[String(row.assignment_id),row]));
+        for(const row of rows){
+          const detail=details.get(String(row.assignment_id));
+          if(!detail || String(detail.group_id)!==String(row.group_id) || normalizeMapSpaceCode(detail.space_code)!==row.space_code) continue;
+          row.evacuee_id=row.evacuee_id||detail.evacuee_id;
+          if(detail.full_name) row.full_name=detail.full_name;
+          row.arrival_time=detail.arrival_time||null;
+          row.map_status=mapOccupantCheckedIn(row)?'checked_in':'assigned';
+        }
+        render();
+      }catch(error){
+        if(current()) mapDbCache.occupantDebug.rpcError=error.message||String(error);
+      }
+    })();
+    for(const row of rows){
+      if(!row.evacuee_id || !sb.storage?.from) continue;
+      void (async()=>{
+        try{
+          const {data,error}=await sb.rpc('get_scansafe_registration_details',{p_evacuee_id:Number(row.evacuee_id)});
+          if(!current() || error || !data?.profile_photo?.path) return;
+          const signed=await sb.storage.from('scansafe-account-media').createSignedUrl(data.profile_photo.path,300);
+          if(!current()) return;
+          const url=signed?.data?.signedUrl;
+          if(/^https?:\/\//i.test(String(url||''))){ row.profile_url=url;render(); }
+        }catch(_){} // Initials stay visible on a storage/network error.
+      })();
+    }
+    return rows;
+  }
+
+  function clearAdminMapOccupantMarkers(){
+    if(mapPage()!=='shelter-room.html') return;
+    // Remove overlays left by an older map view; retain the selected-space
+    // hotspot and the profile avatars in the Current Occupants panel.
+    document.querySelectorAll('.floor-image-stage .map-occupant-overlay, .floor-image-stage .map-occupant-stack')
+      .forEach(node=>node.remove());
+  }
+
+  function installMapPhotoFallback(root){
+    root.querySelectorAll('.map-occupant-avatar img').forEach(img=>{
+      img.addEventListener('error',()=>{
+        const avatar=img.parentElement;
+        if(!avatar) return;
+        avatar.classList.remove('has-photo');
+        avatar.textContent=mapOccupantInitials(avatar.title);
+      },{once:true});
+    });
+  }
+
+  function renderAdminMapSpaceDetail(spaceCode){
+    if(mapPage()!=='shelter-room.html') return;
+    const box=document.getElementById('spaceDetail');
+    const row=mapDbCache.spaces.get(normalizeMapSpaceCode(spaceCode));
+    if(!box || !row) return;
+    const occupants=mapDbCache.occupants.get(normalizeMapSpaceCode(spaceCode))||[];
+    const cap=Number(row.capacity||0),occ=Number(row.current_occupancy||0),available=Math.max(0,cap-occ);
+    const list=occupants.length
+      ? occupants.map(person=>`<div class="map-occupant-row"><span class="map-occupant-avatar${person.profile_url?' has-photo':''}" title="${gbeaaEscape(person.full_name||'Evacuee')}">${person.profile_url?`<img src="${gbeaaEscape(person.profile_url)}" alt="">`:gbeaaEscape(mapOccupantInitials(person.full_name))}</span><span><b>${gbeaaEscape(person.full_name||'Evacuee')}</b><small>Group of ${Number(person.group_size||1)} • ${person.arrival_time?'Arrived '+new Date(person.arrival_time).toLocaleString():mapOccupantCheckedIn(person)?'Checked In':'Assigned — waiting for check-in'}</small></span><em>${mapOccupantCheckedIn(person)?'Checked In':'Assigned'}</em></div>`).join('')
+      : `<div class="space-placeholder compact">${mapDbCache.occupantDebug?.assignmentError?'Occupants could not be refreshed. Use Refresh to retry.':'No evacuees are currently assigned to this space.'}</div>`;
+    box.innerHTML=`
+      <div class="room-banner"><svg class="icon xl bigicon"><use href="assets/icons.svg#home"></use></svg><div><h2>${gbeaaEscape(row.space_name||spaceCode)}</h2><div style="margin-top:5px">${statusPill(normalizeDbSpaceStatus(row))}</div></div></div>
+      <div class="detail-list"><div class="detail-line"><b>Space Type</b><span>${gbeaaEscape(row.space_type||'Accommodation')}</span></div><div class="detail-line"><b>Capacity</b><span>${cap}</span></div><div class="detail-line"><b>Occupied</b><span>${occ}</span></div><div class="detail-line"><b>Available</b><span>${available}</span></div></div>
+      <div class="map-monitor-note"><b>Automatic Assignment</b><span>Accommodation is assigned during barcode check-in using current shelter capacity and evacuee requirements.</span></div>
+      <div class="map-occupants-panel"><div class="panel-head"><h3>Current Occupants</h3><span>${occupants.length} group${occupants.length===1?'':'s'}</span></div>${list}</div>`;
+    installMapPhotoFallback(box);
+  }
+
+  function installAdminMapMonitoring(){
+    if(mapPage()!=='shelter-room.html' || window.__scanSafeMapMonitoringInstalled) return;
+    window.__scanSafeMapMonitoringInstalled=true;
+    clearAdminMapOccupantMarkers();
+    const original=window.selectSpace;
+    window.selectSpace=function(spaceCode){
+      if(typeof original==='function') original(spaceCode);
+      renderAdminMapSpaceDetail(spaceCode);
+    };
+  }
+
   async function loadAccommodationState(){
     const sb=readyClient();
     if(!sb) return false;
     const page=mapPage();
     if(!['shelter-room.html','user-room.html','admin-dashboard.html','evacuees.html'].includes(page)) return false;
-
-    const {data,error}=await sb.from('accommodation_spaces')
-      .select('space_id,space_code,space_name,space_type,capacity,current_occupancy,accessible,is_primary,status,shelter_id')
-      .neq('status','inactive')
-      .order('is_primary',{ascending:false})
-      .order('space_code',{ascending:true});
-    if(error){ console.warn('ScanSafe map sync:',error.message); return false; }
+    const isEvacuee=page==='user-room.html';
+    const ownerId=window.ScanSafeDB.session?.user?.id||null;
+    const revision=++mapDbCache.revision;
+    const current=()=>revision===mapDbCache.revision && (!isEvacuee || (
+      ownerId && window.ScanSafeDB.session?.user?.id===ownerId &&
+      evacueeLiveCache.ownerId===ownerId && window.ScanSafeDB.profile?.id===ownerId &&
+      window.ScanSafeDB.profile?.role==='evacuee'
+    ));
+    if(!current()) return false;
+    let data,error;
+    try{
+      // The shared map contains room counts only. Evacuees never query staff
+      // assignment/group joins or rely on staff-only table SELECT policies.
+      const result=isEvacuee?await sb.rpc('get_scansafe_map_availability'):
+        await sb.from('accommodation_spaces')
+          .select('space_id,space_code,space_name,space_type,capacity,current_occupancy,accessible,is_primary,status,shelter_id')
+          .neq('status','inactive')
+          .order('is_primary',{ascending:false})
+          .order('space_code',{ascending:true});
+      ({data,error}=result);
+      if(error) throw error;
+      if(!Array.isArray(data)) throw new Error('The map availability response is incomplete.');
+      if(data.some(row=>!row || !row.space_code || row.capacity==null || row.current_occupancy==null ||
+        !Number.isFinite(Number(row.capacity)) || !Number.isFinite(Number(row.current_occupancy)))){
+        throw new Error('The map availability response is incomplete.');
+      }
+    }catch(error){
+      if(!current()) return false;
+      const missing=error.code==='PGRST202' || error.code==='42883' || /could not find.*function|function.*does not exist/i.test(error.message||'');
+      mapDbCache.error=isEvacuee && missing
+        ? 'Map availability needs the latest system update. Your assigned space is still shown.'
+        : 'Map availability could not be refreshed. Showing the last confirmed space data.';
+      console.warn('ScanSafe map sync:',error.message);
+      return false;
+    }
+    if(!current()) return false;
 
     mapDbCache.spaces.clear();
-    for(const row of data||[]){
-      mapDbCache.spaces.set(row.space_code,row);
+    for(const row of data.filter(row=>row.status!=='inactive')){
+      mapDbCache.spaces.set(normalizeMapSpaceCode(row.space_code),row);
       syncSpaceIntoExistingMap(row);
     }
     mapDbCache.ready=true;
+    mapDbCache.ownerId=ownerId;
+    mapDbCache.availabilityState=mapDbCache.spaces.size?'ready':'empty';
+    mapDbCache.error=null;
 
     // Once database values are loaded, use DB occupancy as the source of truth.
     if(typeof window.__scanSafePrototypeGetDynamicOccupancy!=='function' && typeof window.getDynamicOccupancy==='function'){
@@ -955,25 +1565,31 @@
     }
 
     window.getDynamicOccupancy=function(id){
-      const row=mapDbCache.spaces.get(id);
+      const row=mapDbCache.spaces.get(normalizeMapSpaceCode(id));
       if(row) return Number(row.current_occupancy||0);
       if(adminLivePages.has(page)||isEvacueeAppPage()) return 0;
       return window.__scanSafePrototypeGetDynamicOccupancy ? window.__scanSafePrototypeGetDynamicOccupancy(id) : 0;
     };
     window.getSpaceStatus=function(id){
-      const row=mapDbCache.spaces.get(id);
+      const row=mapDbCache.spaces.get(normalizeMapSpaceCode(id));
       if(row) return normalizeDbSpaceStatus(row);
       if(adminLivePages.has(page)||isEvacueeAppPage()) return 'full';
       return window.__scanSafePrototypeGetSpaceStatus ? window.__scanSafePrototypeGetSpaceStatus(id) : 'full';
     };
     window.getAvailableSlots=function(id){
-      const row=mapDbCache.spaces.get(id);
+      const row=mapDbCache.spaces.get(normalizeMapSpaceCode(id));
       if(row) return Math.max(0,Number(row.capacity||0)-Number(row.current_occupancy||0));
       if(adminLivePages.has(page)||isEvacueeAppPage()) return 0;
       return window.__scanSafePrototypeGetAvailableSlots ? window.__scanSafePrototypeGetAvailableSlots(id) : 0;
     };
 
     if(typeof window.renderSpaces==='function') window.renderSpaces();
+    if(page==='shelter-room.html'){
+      installAdminMapMonitoring();
+      await loadAdminMapOccupants();
+      const selected=document.querySelector('[data-space].selected')?.dataset.space;
+      if(selected) renderAdminMapSpaceDetail(selected);
+    }
     if(typeof window.renderDashboardPrototype==='function') window.renderDashboardPrototype();
     if(isEvacueeAppPage()){
       renderLiveEvacueeAccount();
@@ -988,7 +1604,7 @@
 
     const [evRes,asgRes]=await Promise.all([
       sb.from('evacuees')
-        .select('evacuee_id,group_id,registration_code,full_name,group_size,needs_summary,approval_status,barcodes(barcode_value,status)')
+        .select('evacuee_id,group_id,registration_code,full_name,group_size,needs_summary,approval_status,current_status,barcodes(barcode_value,status)')
         .eq('approval_status','approved')
         .order('registered_at',{ascending:true}),
       sb.from('accommodation_assignments')
@@ -1003,7 +1619,7 @@
     const groups=[];
     for(const row of evRes.data||[]){
       const qr=Array.isArray(row.barcodes)?row.barcodes.find(b=>b.status==='active'):row.barcodes;
-      if(!row.group_id || assigned.has(String(row.group_id)) || !qr || qr.status!=='active') continue;
+      if(!row.group_id || assigned.has(String(row.group_id)) || !qr || qr.status!=='active' || String(row.current_status||'').trim().toLowerCase()==='released') continue;
       const item={
         id:'DB:'+row.group_id,
         dbGroupId:Number(row.group_id),
@@ -1082,13 +1698,14 @@
   }
 
   const evacueeLiveCache={
-    loaded:false,ownerId:null,evacuee:null,barcode:null,assignment:null,
+    loaded:false,ownerId:null,evacuee:null,barcode:null,assignment:null,stay:null,
     space:null,shelter:null,error:null,warnings:[],updatedAt:null,
     barcodeError:false,assignmentError:false
   };
   let evacueeRefreshPromise=null;
   let evacueeSnapshotRpcUnavailable=false;
   let evacueeLiveTimer=null;
+  let evacueeCooldownTimer=null;
   let evacueeLiveChannel=null;
   let evacueeLiveChannelOwner=null;
 
@@ -1098,12 +1715,25 @@
     return Number.isNaN(date.getTime())?'Not recorded':date.toLocaleString();
   }
 
+  function scheduleReadmissionReadyRefresh(stay){
+    if(evacueeCooldownTimer){ clearTimeout(evacueeCooldownTimer); evacueeCooldownTimer=null; }
+    const remaining=Math.max(0,Number(stay?.cooldown_remaining_seconds)||0);
+    if(stay?.readmission_ready===true || remaining<=0) return;
+    const delay=Math.min(2147483000,remaining*1000+1200);
+    evacueeCooldownTimer=setTimeout(()=>{
+      evacueeCooldownTimer=null;
+      loadCurrentEvacueeIntoPrototype().catch(()=>{});
+    },delay);
+  }
+
   function resetEvacueeLiveAccount(ownerId=null){
+    window.ScanSafeBarcodeViewer?.setAccount(null);
+    if(evacueeCooldownTimer){ clearTimeout(evacueeCooldownTimer); evacueeCooldownTimer=null; }
     phase78NotifCache=[];
     localStorage.removeItem('scansafePrototypeStateV4');
     sessionStorage.removeItem('scansafePrototypeStateV4');
     Object.assign(evacueeLiveCache,{
-      loaded:false,ownerId,evacuee:null,barcode:null,assignment:null,
+      loaded:false,ownerId,evacuee:null,barcode:null,assignment:null,stay:null,
       space:null,shelter:null,error:null,warnings:[],updatedAt:null,
       barcodeError:false,assignmentError:false
     });
@@ -1117,7 +1747,15 @@
       window.saveScanSafeState(state);
     }
     mapDbCache.spaces.clear();
+    mapDbCache.occupants.clear();
     mapDbCache.ready=false;
+    mapDbCache.ownerId=ownerId;
+    mapDbCache.availabilityState='unavailable';
+    mapDbCache.error=null;
+    mapDbCache.revision++;
+    const spaceDetail=document.getElementById('spaceDetail');
+    if(spaceDetail) spaceDetail.innerHTML='<div class="space-placeholder">Loading accommodation details...</div>';
+    if(typeof window.closeUserMapViewer==='function') window.closeUserMapViewer();
     const thread=document.getElementById('thread');
     if(thread) thread.innerHTML='<div class="space-placeholder">Loading your messages...</div>';
     const input=document.getElementById('messageInput');
@@ -1132,12 +1770,68 @@
     document.querySelectorAll('.user-top .notif').forEach(el=>el.removeAttribute('data-unread-count'));
   }
 
+  function renderShelterStayLifecycle(){
+    const boxes=document.querySelectorAll('[data-user-stay-card]');
+    if(!boxes.length) return;
+    const cache=evacueeLiveCache,ev=cache.evacuee,stay=cache.stay||{};
+    const loaded=cache.loaded,approved=loaded&&ev?.approval_status==='approved';
+    const ready=loaded&&stay?.readmission_ready===true;
+    const releasedRaw=loaded&&String(ev?.current_status||'').toLowerCase()==='released';
+    const cooldown=loaded&&releasedRaw&&!ready;
+    const active=loaded&&!releasedRaw&&!!stay?.arrival_time;
+    const previous=stay?.previous_stay||(releasedRaw&&stay?.departure_time?{
+      arrival_time:stay.arrival_time,departure_time:stay.departure_time,
+      stay_duration_seconds:stay.stay_duration_seconds,space_name:stay.space_name
+    }:null);
+
+    let label='Loading shelter stay',copy='Retrieving your shelter-stay status.',badge='Loading',stateClass='is-waiting';
+    let arrival='Not recorded',departure='Not recorded',duration='Not started',space='Not assigned';
+    if(loaded){
+      if(ready){
+        label='Ready for Readmission';badge='Ready';stateClass='is-ready';
+        copy='You have no active shelter stay. Your barcode remains available for staff-assisted readmission.';
+        arrival='Not started';departure='--';duration='--';space='Not assigned';
+      }else if(cooldown){
+        label='Released / Cooldown';badge='Released';stateClass='is-released';
+        const remaining=Math.max(0,Number(stay.cooldown_remaining_seconds||0));
+        const hours=Math.floor(remaining/3600),minutes=Math.ceil((remaining%3600)/60);
+        copy='Your shelter stay has ended. Readmission becomes available after the 12-hour cooldown'+(remaining?` (${hours?hours+'h ':''}${Math.max(1,minutes)}m remaining).`:'.');
+        arrival=stay?.arrival_time?lifecycleDate(stay.arrival_time):'Not recorded';
+        departure=stay?.departure_time?lifecycleDate(stay.departure_time):'Not recorded';
+        duration=stay?.arrival_time?lifecycleDuration(stay.arrival_time,stay.departure_time,stay.stay_duration_seconds):'Not recorded';
+        space=stay?.space_name||previous?.space_name||'Previous space recorded in history';
+      }else if(active){
+        label='Accommodated / Checked In';badge='Checked In';stateClass='is-active';
+        copy='Your arrival is recorded and your current accommodation is active.';
+        arrival=lifecycleDate(stay.arrival_time);departure='Not recorded';duration='In progress';
+        space=stay?.space_name||cache.space?.space_name||cache.space?.space_code||'Assigned space';
+      }else if(approved){
+        label='Approved / Ready';badge='Approved';copy='Show your barcode to authorized staff when you arrive at the evacuation center.';
+      }else if(ev?.approval_status==='rejected'){
+        label='Registration Needs Correction';badge='Review';copy='Your shelter stay has not started.';
+      }else{
+        label='Pending Admin Approval';badge='Pending';copy='Check-in becomes available after approval and barcode issuance.';
+      }
+    }
+    const previousMarkup=previous?`<div class="previous-stay-summary"><div class="previous-stay-head"><small>Previous Shelter Stay</small><span>Completed</span></div><div class="previous-stay-grid"><div><small>Arrival</small><b>${esc(previous.arrival_time?lifecycleDate(previous.arrival_time):'Not recorded')}</b></div><div><small>Departure</small><b>${esc(previous.departure_time?lifecycleDate(previous.departure_time):'Not recorded')}</b></div><div><small>Duration</small><b>${esc(previous.arrival_time?lifecycleDuration(previous.arrival_time,previous.departure_time,previous.stay_duration_seconds):'Not recorded')}</b></div><div><small>Previous Space</small><b>${esc(previous.space_name||'Not recorded')}</b></div></div></div>`:'';
+    boxes.forEach(box=>{
+      box.className='card card-pad stay-lifecycle-card '+stateClass;
+      box.innerHTML=`<div class="stay-lifecycle-head"><div><small>Current Shelter Status</small><h3>${esc(label)}</h3><p>${esc(copy)}</p></div><span class="stay-lifecycle-badge">${esc(badge)}</span></div><div class="stay-lifecycle-grid"><div class="stay-lifecycle-metric"><small>Arrival Time</small><strong>${esc(arrival)}</strong></div><div class="stay-lifecycle-metric"><small>Departure Time</small><strong>${esc(departure)}</strong></div><div class="stay-lifecycle-metric"><small>Stay Duration</small><strong>${esc(duration)}</strong></div><div class="stay-lifecycle-metric"><small>Assigned Space</small><strong>${esc(space)}</strong></div></div>${previousMarkup}`;
+    });
+  }
+
   function renderLiveEvacueeAssignment(){
     const box=document.getElementById('userAssignmentSummary');
     if(!box) return;
-    const {loaded,assignment,space,shelter,assignmentError}=evacueeLiveCache;
-    if(!loaded || assignmentError && !assignment){
-      box.innerHTML='<div class="space-placeholder">'+(!loaded?'Loading accommodation...':'Accommodation could not be loaded. Use Refresh to try again.')+'</div>';
+    const {loaded,evacuee,assignment,space,shelter,assignmentError}=evacueeLiveCache;
+    if(!loaded){
+      box.innerHTML='<div class="space-placeholder">Loading accommodation...</div>';
+    }else if(evacueeLiveCache.stay?.readmission_ready===true){
+      box.innerHTML='<div class="space-placeholder"><b>No active accommodation</b><br>You are ready for staff-assisted readmission. A new space will be assigned after confirmation at the barcode scanner.</div>';
+    }else if(String(evacuee?.current_status||'').trim().toLowerCase()==='released'){
+      box.innerHTML='<div class="space-placeholder"><b>Shelter stay released</b><br>Your accommodation is closed and Request Needs is locked during the readmission cooldown.</div>';
+    }else if(assignmentError && !assignment){
+      box.innerHTML='<div class="space-placeholder">Accommodation could not be loaded. Use Refresh to try again.</div>';
     }else if(!assignment){
       box.innerHTML='<div class="space-placeholder"><b>No accommodation assignment yet</b><br>Authorized staff will assign a space after approval and barcode issuance.</div>';
     }else if(!space){
@@ -1152,7 +1846,7 @@
     const box=document.getElementById('userSpaceList');
     if(!box) return;
     const rows=[...mapDbCache.spaces.values()].filter(row=>row.status!=='inactive');
-    box.innerHTML=rows.length?rows.map(row=>'<div class="mobile-space-row"><div><b>'+esc(row.space_name||row.space_code)+'</b><small>'+Number(row.current_occupancy||0)+' / '+Number(row.capacity||0)+' occupied</small></div>'+statusPill(normalizeDbSpaceStatus(row))+'</div>').join(''):'<div class="space-placeholder">Accommodation space data is unavailable.</div>';
+    box.innerHTML=rows.length?rows.map(row=>'<div class="mobile-space-row"><div><b>'+esc(row.space_name||row.space_code)+'</b><small>'+Number(row.current_occupancy||0)+' / '+Number(row.capacity||0)+' occupied</small></div>'+statusPill(normalizeDbSpaceStatus(row))+'</div>').join(''):'<div class="space-placeholder">'+(mapDbCache.availabilityState==='empty'?'No active accommodation spaces are configured.':'Accommodation space data is unavailable. Use Refresh to try again.')+'</div>';
   }
 
   function selectLiveEvacueeSpace(id){
@@ -1170,31 +1864,85 @@
     ].map(([label,value])=>'<div class="detail-line"><b>'+label+'</b><span>'+esc(value)+'</span></div>').join('')+'</div>';
   }
 
+  function selectLiveEvacueeViewerSpace(id,center=false){
+    const row=evacueeLiveCache.loaded?mapDbCache.spaces.get(id):null;
+    document.getElementById('userMapViewerCanvas')?.querySelectorAll('[data-space]').forEach(spot=>{
+      spot.classList.toggle('viewer-selected-space',spot.dataset.space===id);
+    });
+    const mine=evacueeLiveCache.assignment && String(evacueeLiveCache.space?.space_code)===String(id);
+    const status=row?normalizeDbSpaceStatus(row):'unavailable';
+    const title=document.getElementById('viewerSpaceTitle');
+    const meta=document.getElementById('viewerSpaceMeta');
+    const badge=document.getElementById('viewerSpaceStatus');
+    const eyebrow=document.getElementById('viewerSpaceEyebrow');
+    if(eyebrow) eyebrow.textContent=mine?'Your Assigned Space':'Designated Accommodation Space';
+    if(title) title.textContent=row?.space_name||row?.space_code||id;
+    if(meta) meta.textContent=row?
+      Number(row.current_occupancy)+' / '+Number(row.capacity)+' occupied / '+Math.max(0,Number(row.capacity)-Number(row.current_occupancy))+' available':
+      (evacueeLiveCache.loaded?'Live availability is unavailable for this space. Use Refresh to try again.':'Loading accommodation details...');
+    if(badge){
+      badge.className='viewer-space-status '+status;
+      badge.textContent=status==='available'?'Available':status==='near'?'Near Full':status==='full'?'Full':'Unavailable';
+    }
+    if(center && typeof window.centerUserMapOnSpace==='function') window.centerUserMapOnSpace(id);
+  }
+
+  function renderMissingRegistrationState(){
+    const name=window.ScanSafeDB.profile?.full_name||window.ScanSafeDB.session?.user?.user_metadata?.full_name||window.ScanSafeDB.session?.user?.email||'Evacuee';
+    const email=window.ScanSafeDB.session?.user?.email||'--',initial=String(name).trim().charAt(0).toUpperCase()||'E';
+    const values={name,email,age:'--',gender:'--',group:'--',needs:'--',contact:'--',address:'--','emergency-contact':'--',status:'Incomplete','current-status':'--','registration-code':'--',id:'--',initial,shelter:'--',space:'--',capacity:'--',occupied:'--',available:'--',submitted:'--','approved-at':'--'};
+    for(const [key,value] of Object.entries(values)) document.querySelectorAll('[data-user-'+key+']').forEach(el=>setScanSafeText(el,value));
+    setScanSafeText(document.querySelector('.user-top .identity strong'),name);
+    document.querySelectorAll('.user-top .avatar,.mobile-avatar,.profile-avatar,.avatar-circle,.identity-avatar').forEach(el=>{if(el.children.length===0)setScanSafeText(el,initial);});
+    const action='<button type="button" class="btn red" onclick="ScanSafeCompleteRegistration()">Complete Registration</button>';
+    const hero=document.getElementById('userStatusHero'); if(hero) hero.innerHTML='<section class="status-hero pending"><div><small>Registration Status</small><h2>Complete your registration</h2><p>Your login account is active, but no linked evacuee registration was found. Complete the registration so the admin can review it.</p></div><div class="hero-status-mark">!</div></section>';
+    const barcode='<div class="space-placeholder"><b>Barcode not available yet</b><br>Complete registration first. Barcode issuance still requires admin approval.</div>';
+    const qr=document.getElementById('userQrCard'); if(qr) qr.innerHTML='<div class="app-status-icon">&#9638;</div><h3>My Barcode</h3>'+barcode;
+    const barcodeCard=document.querySelector('.barcode-card'); if(barcodeCard) barcodeCard.innerHTML='<h3 class="section-h">'+ico('barcode')+' Evacuee Barcode</h3>'+barcode;
+    const acc=document.getElementById('userAccommodationCard'); if(acc) acc.innerHTML='<div class="app-status-icon">'+ico('bed')+'</div><h3>Accommodation</h3><div class="app-value">Not assigned</div><p>Complete registration and wait for admin approval before accommodation assignment.</p>';
+    const latest=document.getElementById('userLatestCard'); if(latest) latest.innerHTML='<div class="app-status-icon">&#9679;</div><h3>Latest Update</h3><div class="app-value">Registration incomplete</div><p>Your authenticated account needs a linked evacuee registration.</p>';
+    const progress=document.getElementById('userProgressSteps'); if(progress) progress.innerHTML=[['Submitted','Pending'],['Approved','Pending'],['Accommodated','Pending'],['Released','Pending']].map(([label,state],i)=>'<div class="progress-step '+(i===0?'active':'')+'"><i>'+(i+1)+'</i><b>'+label+'</b><small>'+state+'</small></div>').join('');
+    const members=document.getElementById('userGroupMembersBody'); if(members) members.innerHTML='<tr><td colspan="7">Complete registration to load group information.</td></tr>';
+    const timeline=document.getElementById('userRegistrationTimeline'); if(timeline) timeline.innerHTML='<div class="muted">No registration history yet.</div>';
+    const dataStatus=document.getElementById('evacueeDataStatus'); if(dataStatus){dataStatus.setAttribute('role','alert');dataStatus.innerHTML='<span>Your account is signed in, but the evacuee registration is incomplete.</span> '+action;}
+    const assignment=document.getElementById('userAssignmentState'); if(assignment) assignment.innerHTML='<div class="space-placeholder"><b>No registration yet</b><br>Complete your registration before accommodation can be assigned.</div>';
+    const detail=document.getElementById('spaceDetail'); if(detail) detail.innerHTML='<div class="space-placeholder">Complete registration to view your accommodation details.</div>';
+  }
+
   function renderLiveEvacueeAccount(){
     if(!isEvacueeAppPage()) return;
     const cache=evacueeLiveCache,ev=cache.evacuee;
+    if(cache.loaded&&!ev){ renderMissingRegistrationState(); return; }
     const user=window.currentState?.().user||{};
     const loaded=cache.loaded,approved=loaded && ev?.approval_status==='approved';
     const rejected=loaded && ev?.approval_status==='rejected';
+    const releasedRaw=loaded && String(ev?.current_status||'').trim().toLowerCase()==='released';
+    const readyForReadmission=loaded && cache.stay?.readmission_ready===true;
+    const released=loaded && releasedRaw && !readyForReadmission;
+    if(loaded && releasedRaw) scheduleReadmissionReadyRefresh(cache.stay);
     const hasBarcode=approved && !!cache.barcode?.barcode_value;
-    const status=loaded?(approved?'Approved':rejected?'Rejected':'Pending Approval'):(cache.error?'Unavailable':'Loading');
+    window.ScanSafeBarcodeViewer?.setAccount(hasBarcode?{
+      ownerId:cache.ownerId,value:cache.barcode.barcode_value
+    }:null);
+    const accommodated=loaded && !releasedRaw && !!cache.stay?.arrival_time;
+    const status=loaded?(readyForReadmission?'Ready for Readmission':released?'Released / Cooldown':accommodated?'Accommodated / Checked In':approved?'Approved / Ready':rejected?'Rejected':'Pending Approval'):(cache.error?'Unavailable':'Loading');
     const name=loaded?ev.full_name||'Evacuee':window.ScanSafeDB.profile?.full_name||'Evacuee';
     const display=(value,fallback='Not provided')=>value==null||value===''?fallback:value;
-    const assigned=loaded && !!cache.assignment;
+    const assigned=loaded && !releasedRaw && !!cache.assignment;
     const fields={
       name,email:loaded?display(ev.email||window.ScanSafeDB.session?.user?.email):'--',
       age:loaded?display(ev.age):'--',gender:loaded?display(ev.gender):'--',
       group:loaded?display(ev.group_size):'--',needs:loaded?display(ev.needs_summary,'None'):'--',
       contact:loaded?display(ev.contact_number):'--',address:loaded?display(ev.address):'--',
       'emergency-contact':loaded?display(ev.emergency_contact):'--',
-      status,'current-status':loaded?display(ev.current_status):'--',
+      status,'current-status':loaded?status:'--',
       'registration-code':loaded?display(ev.registration_code):'--',id:loaded?user.id||'--':'--',
       initial:name.trim().charAt(0).toUpperCase()||'E',
-      shelter:!loaded?'--':cache.assignmentError&&!assigned?'Unavailable':assigned?cache.shelter?.shelter_name||'Assigned shelter details unavailable':'Waiting for assignment',
-      space:!loaded?'--':cache.assignmentError&&!assigned?'Unavailable':assigned?cache.space?.space_name||cache.space?.space_code||'Assigned space details unavailable':'Not assigned yet',
-      capacity:cache.space?Number(cache.space.capacity||0):'--',
-      occupied:cache.space?Number(cache.space.current_occupancy||0):'--',
-      available:cache.space?Math.max(0,Number(cache.space.capacity||0)-Number(cache.space.current_occupancy||0)):'--',
+      shelter:!loaded?'--':readyForReadmission?'No active shelter stay':released?'Shelter stay ended':cache.assignmentError&&!assigned?'Unavailable':assigned?cache.shelter?.shelter_name||'Assigned shelter details unavailable':'Waiting for assignment',
+      space:!loaded?'--':readyForReadmission?'Not assigned':released?'Accommodation released':cache.assignmentError&&!assigned?'Unavailable':assigned?cache.space?.space_name||cache.space?.space_code||'Assigned space details unavailable':'Not assigned yet',
+      capacity:assigned&&cache.space?Number(cache.space.capacity||0):'--',
+      occupied:assigned&&cache.space?Number(cache.space.current_occupancy||0):'--',
+      available:assigned&&cache.space?Math.max(0,Number(cache.space.capacity||0)-Number(cache.space.current_occupancy||0)):'--',
       submitted:loaded?evacueeDate(ev.registered_at):'--',
       'approved-at':loaded?evacueeDate(ev.approved_at):'--'
     };
@@ -1207,39 +1955,50 @@
     });
     const hero=document.getElementById('userStatusHero');
     if(hero){
-      const title=!loaded?(cache.error?'Registration unavailable':'Loading registration...'):approved?'Registration Approved':rejected?'Registration Needs Correction':'Pending Admin Approval';
-      const text=!loaded?'Your registration status is being retrieved from the database.':hasBarcode?'Your barcode is ready for shelter verification.':approved?(cache.barcodeError?'Your registration is approved. The barcode could not be loaded. Use Refresh to try again.':'Your registration is approved, but no active barcode has been issued. Please contact shelter staff.'):rejected?'Please contact shelter staff to correct your registration.':'Your registration is waiting for administrator review.';
-      hero.innerHTML='<section class="status-hero '+(approved?'approved':rejected?'rejected':'pending')+'"><div><small>Registration Status</small><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p></div><div class="hero-status-mark">'+(approved?'&#10003;':rejected?'!':'...')+'</div></section>';
+      const title=!loaded?(cache.error?'Registration unavailable':'Loading registration...'):readyForReadmission?'Ready for Readmission':released?'Shelter Stay Released':accommodated?'Accommodated / Checked In':approved?'Approved / Ready':rejected?'Registration Needs Correction':'Pending Admin Approval';
+      const text=!loaded?'Your registration status is being retrieved from the database.':readyForReadmission?'Your previous stay is complete. You have no active accommodation. Show your barcode to staff if you need a new shelter stay.':released?'Your departure has been recorded. Request Needs and accommodation access remain inactive during the 12-hour cooldown.':accommodated?'Your arrival has been recorded. Your assigned accommodation is active for the current shelter stay.':hasBarcode?'Your barcode is ready. Staff will scan it when you arrive at the evacuation center.':approved?(cache.barcodeError?'Your registration is approved. The barcode could not be loaded. Use Refresh to try again.':'Your registration is approved, but no active barcode has been issued. Refresh first, then report the issue through Messages if needed.'):rejected?'Use Messages to report a registration correction.':'Your registration is waiting for administrator review.';
+      hero.innerHTML='<section class="status-hero '+(approved?'approved':rejected?'rejected':'pending')+'"><div><small>'+(released?'Shelter Status':'Registration Status')+'</small><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p></div><div class="hero-status-mark">'+(approved?'&#10003;':rejected?'!':'...')+'</div></section>';
     }
-    const barcodeBody=hasBarcode?'<div class="prototype-qr-wrap">'+qrMarkup(cache.barcode.barcode_value)+'</div><p>Present this barcode to authorized shelter staff for verification.</p>':'<div class="space-placeholder"><b>'+(!loaded?'Loading barcode...':cache.barcodeError?'Barcode temporarily unavailable':approved?'Barcode not issued yet':rejected?'No active barcode':'Awaiting admin approval')+'</b><br>'+(!loaded?'Retrieving your account record.':cache.barcodeError?'Use Refresh to try again.':approved?'Please contact shelter staff if the barcode remains unavailable.':'A barcode is issued after your registration is approved.')+'</div>';
+    const barcodeBody=hasBarcode?'<p>'+(readyForReadmission?'Your barcode is active and ready for staff-assisted readmission.':released?'Your barcode remains linked to your account during the cooldown.':'Your issued barcode is ready for scanning or printing.')+'</p><button type="button" class="btn red full" data-show-barcode onclick="ScanSafeBarcodeViewer.open()">Show Barcode</button>':'<div class="space-placeholder"><b>'+(!loaded?'Loading barcode...':cache.barcodeError?'Barcode temporarily unavailable':approved?'Barcode not issued yet':rejected?'No active barcode':'Awaiting admin approval')+'</b><br>'+(!loaded?'Retrieving your account record.':cache.barcodeError?'Use Refresh to try again.':approved?'Use Refresh; if it remains unavailable, report the issue through Messages.':'A barcode is issued after your registration is approved.')+'</div>';
     const qr=document.getElementById('userQrCard');
     if(qr) qr.innerHTML='<div class="app-status-icon">&#9638;</div><h3>My Barcode</h3>'+barcodeBody;
     const barcodeCard=document.querySelector('.barcode-card');
-    if(barcodeCard) barcodeCard.innerHTML='<h3 class="section-h">'+ico('barcode')+' Evacuee Barcode</h3>'+barcodeBody+(hasBarcode?'<button class="btn out full" onclick="window.print()">Print ID</button>':'');
+    if(barcodeCard) barcodeCard.innerHTML='<h3 class="section-h">'+ico('barcode')+' Evacuee Barcode</h3>'+barcodeBody;
     const acc=document.getElementById('userAccommodationCard');
-    if(acc) acc.innerHTML='<div class="app-status-icon">'+ico('bed')+'</div><h3>Accommodation</h3><div class="app-value">'+esc(fields.space)+'</div><p>'+esc(assigned?fields.shelter:'Authorized staff will confirm your accommodation assignment.')+'</p>';
+    if(acc) acc.innerHTML='<div class="app-status-icon">'+ico('bed')+'</div><h3>Accommodation</h3><div class="app-value">'+esc(fields.space)+'</div><p>'+esc(readyForReadmission?'No active accommodation. Staff can start a new shelter stay after scanning your barcode.':released?'Your previous shelter stay has ended. Accommodation remains inactive during cooldown.':assigned?fields.shelter:'Accommodation will be assigned automatically during staff check-in.')+'</p>';
     const latest=document.getElementById('userLatestCard');
     if(latest){
-      const title=!loaded?'Loading updates...':user.checkedIn?'Check-in confirmed':assigned?'Accommodation assigned':hasBarcode?'Barcode issued':approved?'Registration approved':rejected?'Registration needs correction':'Registration submitted';
-      latest.innerHTML='<div class="app-status-icon">&#9679;</div><h3>Latest Update</h3><div class="app-value">'+esc(title)+'</div><p>'+esc(cache.error?'Refresh failed. Showing the last confirmed account data.':loaded?evacueeDate(ev.approved_at||ev.registered_at):'Retrieving your registration.')+'</p>';
+      const title=!loaded?'Loading updates...':readyForReadmission?'Ready for readmission':released?'Shelter stay released':user.checkedIn?'Check-in confirmed':assigned?'Accommodation assigned':hasBarcode?'Barcode issued':approved?'Registration approved':rejected?'Registration needs correction':'Registration submitted';
+      latest.innerHTML='<div class="app-status-icon">&#9679;</div><h3>Latest Update</h3><div class="app-value">'+esc(title)+'</div><p>'+esc(cache.error?'Refresh failed. Showing the last confirmed account data.':readyForReadmission?'Your previous stay is in history. You currently have no active accommodation.':released?'Your previous accommodation is closed and the readmission cooldown is active.':loaded?evacueeDate(ev.approved_at||ev.registered_at):'Retrieving your registration.')+'</p>';
     }
     const progress=document.getElementById('userProgressSteps');
     if(progress){
-      const steps=[['Submitted',loaded],['Admin Review',approved||rejected],['Barcode Issued',hasBarcode],['Assigned',assigned],['Checked-In',!!user.checkedIn]];
+      const steps=[
+        ['Submitted',loaded,'Registration received'],
+        ['Approved',approved,'Admin approval'],
+        ['Accommodated',accommodated||released,'Checked in'],
+        ['Released',released,'Stay ended']
+      ];
       let firstPending=false;
-      progress.innerHTML=steps.map(([label,done],index)=>{
+      progress.innerHTML=steps.map(([label,done,caption],index)=>{
         const active=loaded&&!done&&!firstPending; if(active) firstPending=true;
-        return '<div class="progress-step '+(done?'done':active?'active':'')+'"><i>'+(done?'&#10003;':index+1)+'</i><b>'+label+'</b><small>'+(!loaded?'Loading':done?'Completed':rejected?'Not completed':'Pending')+'</small></div>';
+        return '<div class="progress-step '+(done?'done':active?'active':'')+'"><i>'+(done?'&#10003;':index+1)+'</i><b>'+label+'</b><small>'+(!loaded?'Loading':done?caption:rejected?'Not completed':'Pending')+'</small></div>';
       }).join('');
     }
     const members=document.getElementById('userGroupMembersBody');
     if(members) members.innerHTML=loaded?'<tr><td>1</td><td>'+esc(name)+'</td><td>'+esc(fields.age)+'</td><td>'+esc(fields.gender)+'</td><td>Registrant</td><td>'+esc(status)+'</td><td>--</td></tr>'+(Number(ev.group_size)>1?'<tr><td colspan="7">Individual details for the other group members have not been recorded.</td></tr>':''):'<tr><td colspan="7">Loading registration details...</td></tr>';
     const timeline=document.getElementById('userRegistrationTimeline');
     if(timeline){
-      const events=loaded?[['Information Submitted',ev.registered_at],['Registration Approved',approved?ev.approved_at:null],['Barcode Issued',hasBarcode?cache.barcode.issued_at||cache.barcode.created_at:null],['Accommodation Assigned',cache.assignment?.assigned_at]]:[];
+      const events=loaded?[
+        ['Information Submitted',ev.registered_at],
+        ['Registration Approved',approved?ev.approved_at:null],
+        ['Arrival / Check-In',cache.stay?.arrival_time||cache.stay?.previous_stay?.arrival_time||null],
+        ['Released / Departure',cache.stay?.departure_time||cache.stay?.previous_stay?.departure_time||null]
+      ]:[];
       const recorded=events.filter(([,date])=>date);
       timeline.innerHTML=recorded.length?recorded.map(([label,date])=>'<div class="timeline-row"><span class="timeline-dot">&#10003;</span><div><b>'+esc(label)+'</b><div class="muted">'+esc(evacueeDate(date))+'</div></div></div>').join(''):'<div class="muted">'+(loaded?'No dated registration events have been recorded.':'Loading registration history...')+'</div>';
     }
+    renderShelterStayLifecycle();
     renderLiveEvacueeAssignment();
     renderLiveEvacueeSpaces();
     const selectedSpace=document.querySelector('[data-space].selected')?.dataset.space;
@@ -1250,7 +2009,15 @@
       dataStatus.setAttribute('role',cache.error?'alert':'status');
       dataStatus.innerHTML='<span>'+esc(message)+'</span> <button class="btn out" type="button" onclick="ScanSafeRealUser.refresh()">Refresh</button>';
     }
-    if(hasBarcode && window.ScanSafeBarcode?.render) window.ScanSafeBarcode.render();
+  }
+
+  async function openLiveEvacueeBarcode(){
+    if(!evacueeLiveCache.loaded) await loadCurrentEvacueeIntoPrototype();
+    if(!evacueeLiveCache.loaded){
+      if(typeof toast==='function') toast('Your barcode could not be loaded. Use Refresh to try again.');
+      return false;
+    }
+    return window.ScanSafeBarcodeViewer?window.ScanSafeBarcodeViewer.open():false;
   }
 
   async function readOwnEvacueeSnapshot(sb,ownerId){
@@ -1261,7 +2028,20 @@
         else throw error;
       }else{
         if(!data || !Object.prototype.hasOwnProperty.call(data,'evacuee')) throw new Error('Invalid account response.');
-        return {...data,warnings:[],barcodeError:false,assignmentError:false};
+        let stay=data.stay||null;
+        const warnings=[];
+        if(!stay){
+          try{
+            const stayResult=await sb.rpc('get_my_scansafe_stay');
+            if(stayResult.error){
+              const missing=stayResult.error.code==='PGRST202'||stayResult.error.code==='42883'||/could not find.*get_my_scansafe_stay|function.*does not exist/i.test(stayResult.error.message||'');
+              if(!missing) warnings.push('Shelter-stay history could not be loaded.');
+            }else stay=stayResult.data||null;
+          }catch(error){
+            console.warn('ScanSafe shelter-stay snapshot:',error?.message||error);
+          }
+        }
+        return {...data,stay,warnings,barcodeError:false,assignmentError:false};
       }
     }
     const {data:ev,error}=await sb.from('evacuees').select('*').eq('auth_user_id',ownerId).maybeSingle();
@@ -1295,7 +2075,15 @@
         }catch(error){ warnings.push('Assigned shelter details could not be loaded.'); }
       }
     }
-    return {evacuee:ev,barcode:barcode.data,assignment:assignment.data,space,shelter,warnings,barcodeError:barcode.error,assignmentError:assignment.error};
+    let stay=null;
+    try{
+      const stayResult=await sb.rpc('get_my_scansafe_stay');
+      if(stayResult.error){
+        const missing=stayResult.error.code==='PGRST202'||stayResult.error.code==='42883'||/could not find.*get_my_scansafe_stay|function.*does not exist/i.test(stayResult.error.message||'');
+        if(!missing) warnings.push('Shelter-stay history could not be loaded.');
+      }else stay=stayResult.data||null;
+    }catch(_){ warnings.push('Shelter-stay history could not be loaded.'); }
+    return {evacuee:ev,barcode:barcode.data,assignment:assignment.data,stay,space,shelter,warnings,barcodeError:barcode.error,assignmentError:assignment.error};
   }
 
   async function performEvacueeLiveRefresh(){
@@ -1316,12 +2104,17 @@
       if(!ownerId) throw new Error('Sign in to view your evacuee registration.');
       const profile=window.ScanSafeDB.profile?.id===ownerId?window.ScanSafeDB.profile:await getProfile(ownerId);
       if(profile?.role!=='evacuee') throw new Error('An evacuee account is required.');
-      const snapshot=await readOwnEvacueeSnapshot(sb,ownerId);
+      let snapshot=await readOwnEvacueeSnapshot(sb,ownerId);
       if(window.ScanSafeDB.session?.user?.id!==ownerId || evacueeLiveCache.ownerId!==ownerId) return null;
-      const ev=snapshot.evacuee;
+      let ev=snapshot.evacuee;
+      if(!ev){ const recovery=await repairMyRegistrationLink(sb); if(recovery?.status==='repaired'||recovery?.status==='linked'){ snapshot=await readOwnEvacueeSnapshot(sb,ownerId); ev=snapshot.evacuee; } }
       if(!ev){
         resetEvacueeLiveAccount(ownerId);
-        throw new Error('No registration was found for this account. Please contact shelter staff.');
+        Object.assign(evacueeLiveCache,{loaded:true,ownerId,evacuee:null,barcode:null,assignment:null,stay:null,space:null,shelter:null,error:null,warnings:[],updatedAt:new Date().toISOString()});
+        const missingState=window.currentState();
+        missingState.user={...missingState.user,authUserId:ownerId,name:profile.full_name||session.user.user_metadata?.full_name||'Evacuee',email:session.user.email||'',registrationStatus:'Incomplete',qrIssued:false,qrCode:null,assignment:null,checkedIn:false};
+        window.saveScanSafeState(missingState);
+        rememberRegistrationCompletion(session.user,profile); renderLiveEvacueeAccount(); return null;
       }
       if(ev.auth_user_id!==ownerId){
         resetEvacueeLiveAccount(ownerId);
@@ -1336,11 +2129,11 @@
         authUserId:ownerId,requestId:ev.registration_code||null,id:'EV-'+String(ev.evacuee_id).padStart(3,'0'),dbId:ev.evacuee_id,dbGroupId:ev.group_id,
         name:ev.full_name||profile.full_name||'Evacuee',email:ev.email||session.user.email||'',age:ev.age??null,gender:ev.gender||'',group:Number(ev.group_size||1),needs:ev.needs_summary||'None',
         registrationStatus:approved?'Approved':ev.approval_status==='rejected'?'Rejected':'Pending Approval',qrIssued:!!barcode?.barcode_value,qrCode:barcode?.barcode_value||null,
-        assignment:snapshot.space?.space_code||null,checkedIn:ev.current_status==='checked_in'||!!ev.checked_in_at,submitted:ev.registered_at||''
+        assignment:ev.current_status==='released'?null:snapshot.space?.space_code||null,checkedIn:String(ev.current_status||'').toLowerCase()!=='released' && (!!snapshot.stay?.arrival_time || String(ev.current_status||'').toLowerCase()==='checked_in'),currentStatus:ev.current_status||'',submitted:ev.registered_at||''
       };
       state.requests=[];state.activity=[];state.demoGroups=[];state.demoAssignments={};
       window.saveScanSafeState(state);
-      if(snapshot.space?.space_code){mapDbCache.spaces.set(snapshot.space.space_code,snapshot.space);syncSpaceIntoExistingMap(snapshot.space);mapDbCache.ready=true;}
+      if(snapshot.space?.space_code){mapDbCache.spaces.set(snapshot.space.space_code,snapshot.space);syncSpaceIntoExistingMap(snapshot.space);mapDbCache.ready=true;mapDbCache.ownerId=ownerId;}
       renderLiveEvacueeAccount();
       setupEvacueeLiveChannel(sb,ev);
       if(typeof window.CustomEvent==='function') document.dispatchEvent(new CustomEvent('scansafe:evacuee-updated'));
@@ -1361,11 +2154,15 @@
       evacueeRefreshPromise=(async()=>{
         const result=await performEvacueeLiveRefresh();
         if(result && mapPage()==='user-room.html'){
+          const ownerId=evacueeLiveCache.ownerId;
           try{
             if(!(await loadAccommodationState())) throw new Error('Map refresh failed');
           }catch(error){
-            evacueeLiveCache.warnings.push('Map availability could not be refreshed.');
-            renderLiveEvacueeAccount();
+            if(ownerId && evacueeLiveCache.ownerId===ownerId && window.ScanSafeDB.session?.user?.id===ownerId){
+              const warning=mapDbCache.error||'Map availability could not be refreshed. Showing the last confirmed space data.';
+              if(!evacueeLiveCache.warnings.includes(warning)) evacueeLiveCache.warnings.push(warning);
+              renderLiveEvacueeAccount();
+            }
           }
         }
         return result;
@@ -1381,8 +2178,36 @@
     evacueeLiveChannel=sb.channel('scansafe-own-account-'+ev.auth_user_id)
       .on('postgres_changes',{event:'*',schema:'public',table:'evacuees',filter:'auth_user_id=eq.'+ev.auth_user_id},()=>loadCurrentEvacueeIntoPrototype())
       .on('postgres_changes',{event:'*',schema:'public',table:'barcodes',filter:'evacuee_id=eq.'+ev.evacuee_id},()=>loadCurrentEvacueeIntoPrototype());
-    if(ev.group_id) evacueeLiveChannel.on('postgres_changes',{event:'*',schema:'public',table:'accommodation_assignments',filter:'group_id=eq.'+ev.group_id},()=>loadCurrentEvacueeIntoPrototype());
+    if(ev.group_id){
+      evacueeLiveChannel
+        .on('postgres_changes',{event:'*',schema:'public',table:'accommodation_assignments',filter:'group_id=eq.'+ev.group_id},()=>loadCurrentEvacueeIntoPrototype())
+        .on('postgres_changes',{event:'*',schema:'public',table:'scansafe_operation_stays',filter:'group_id=eq.'+ev.group_id},()=>loadCurrentEvacueeIntoPrototype());
+    }
     evacueeLiveChannel.subscribe();
+  }
+
+
+  async function reviewRegistrationWithMedia(requestId){
+    const original=window.__scanSafePrototypeReview;
+    if(typeof original==='function') original(requestId);
+
+    const state=typeof window.currentState==='function'?window.currentState():null;
+    const req=state?.requests?.find(row=>String(row.id)===String(requestId));
+    const target=document.getElementById('reviewDetails');
+    if(!req?.dbId || !target) return;
+
+    if(!window.ScanSafeMedia?.showRegistrationReview){
+      const note=document.createElement('div');
+      note.className='space-placeholder';
+      note.textContent='Registration image review is not loaded. Refresh this page and try again.';
+      target.appendChild(note);
+      return;
+    }
+
+    await window.ScanSafeMedia.showRegistrationReview({
+      evacueeId:req.dbId,
+      container:target
+    });
   }
 
   document.addEventListener('DOMContentLoaded', async function(){
@@ -1391,6 +2216,7 @@
     window.__scanSafePrototypeRegister = window.registerPublicEvacuee;
     window.__scanSafePrototypeApprove = window.approveRegistration;
     window.__scanSafePrototypeReject = window.rejectRegistration;
+    window.__scanSafePrototypeReview = window.reviewRegistration;
     window.__scanSafePrototypeAssignSpace = window.assignSpace;
     window.__scanSafePrototypeConfirmSpaceAssignment = window.confirmSpaceAssignment;
 
@@ -1399,239 +2225,96 @@
     window.logout = supabaseLogout;
     window.approveRegistration = approveByRequestId;
     window.rejectRegistration = rejectByRequestId;
+    window.reviewRegistration = reviewRegistrationWithMedia;
     window.assignSpace = assignSpaceFromDatabase;
     window.confirmSpaceAssignment = confirmSpaceAssignmentDatabase;
 
     await bootstrapSession();
+    if(await configureRegistrationCompletionMode()) return;
     if(!(await phase9AccessGuard())) return;
+
+    if(mapPage()==='profile.html'){
+      try{history.scrollRestoration='manual';}catch(_){}
+      requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:'auto'}));
+    }
+
+    const operationsOwner=window.ScanSafeDB.session?.user?.id;
+    document.querySelectorAll('[data-operations-link]').forEach(link=>{
+      link.hidden=!(operationsOwner && window.ScanSafeDB.profile?.id===operationsOwner && window.ScanSafeDB.profile.role==='admin');
+    });
+    if(window.ScanSafeOperations){
+      Promise.resolve(window.ScanSafeOperations.init({
+        getClient:readyClient,
+        getContext:()=>({userId:window.ScanSafeDB.session?.user?.id,role:window.ScanSafeDB.profile?.role,profile:window.ScanSafeDB.profile}),
+        refresh:()=>Promise.allSettled([loadAccommodationState(),loadAdminLiveSnapshot(),window.ScanSafeNeeds?.refresh()])
+      })).catch(error=>console.warn('ScanSafe operations:',error.message));
+    }
+    if(window.ScanSafeNeeds){
+      Promise.resolve(window.ScanSafeNeeds.init({
+        getClient:readyClient,
+        getContext:()=>({userId:window.ScanSafeDB.session?.user?.id,role:window.ScanSafeDB.profile?.role,profile:window.ScanSafeDB.profile})
+      })).catch(error=>console.warn('ScanSafe needs requests:',error.message));
+    }
+    const liveModuleContext=()=>({
+      userId:window.ScanSafeDB.session?.user?.id||null,
+      role:window.ScanSafeDB.profile?.role||null,
+      profile:window.ScanSafeDB.profile||null
+    });
+    if(window.ScanSafeMedia){
+      Promise.resolve(window.ScanSafeMedia.init({
+        getClient:readyClient,
+        getContext:liveModuleContext
+      })).catch(error=>console.warn('ScanSafe account media:',error.message));
+    }
+    if(window.ScanSafeNotifications){
+      Promise.resolve(window.ScanSafeNotifications.init({
+        getClient:readyClient,
+        getContext:liveModuleContext
+      })).catch(error=>console.warn('ScanSafe notifications:',error.message));
+    }
     await loadPendingIntoPrototype();
     await loadCurrentEvacueeIntoPrototype();
     if(!isEvacueeAppPage()) await loadAccommodationState();
     if(isEvacueeAppPage()) renderLiveEvacueeAccount();
+    if(mapPage()==='user-portal.html' && window.ScanSafeAppPromo){
+      window.ScanSafeAppPromo.init({
+        getContext:()=>{
+          const ownerId=window.ScanSafeDB.session?.user?.id;
+          const profile=window.ScanSafeDB.profile;
+          return {ownerId,role:ownerId && profile?.id===ownerId?profile.role:null};
+        }
+      });
+    }
   });
 
-  // =========================================================
-  // Phase 5: Real QR Camera Scanner + Supabase Verification
-  // =========================================================
-  let scanSafeCamera = null;
-  let scanSafeCameraActive = false;
-  let scanSafeLastDecoded = null;
-
-  function scanEsc(value){
-    return String(value ?? '')
-      .replaceAll('&','&amp;')
-      .replaceAll('<','&lt;')
-      .replaceAll('>','&gt;')
-      .replaceAll('"','&quot;')
-      .replaceAll("'",'&#039;');
-  }
-
-  function scannerPageActive(){
-    return mapPage()==='barcode-scanner.html';
-  }
-
-  function scannerStartButton(){
-    return document.querySelector('.scanner-page-grid .scan-panel .btn.red.full');
-  }
-
-  async function ensureQrScannerLibrary(){
-    if(window.Html5Qrcode) return true;
-    return await new Promise((resolve)=>{
-      const existing=document.querySelector('script[data-scansafe-html5qr]');
-      if(existing){
-        existing.addEventListener('load',()=>resolve(!!window.Html5Qrcode),{once:true});
-        existing.addEventListener('error',()=>resolve(false),{once:true});
-        return;
-      }
-      const s=document.createElement('script');
-      s.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
-      s.async=true;
-      s.dataset.scansafeHtml5qr='1';
-      s.onload=()=>resolve(!!window.Html5Qrcode);
-      s.onerror=()=>resolve(false);
-      document.head.appendChild(s);
-    });
-  }
-
-  function setScannerButton(active){
-    const btn=scannerStartButton();
-    if(!btn) return;
-    btn.textContent=active?'Stop Scanning':'Start Scanning';
-  }
-
-  async function stopScanSafeCamera(){
-    if(scanSafeCamera && scanSafeCameraActive){
-      try{ await scanSafeCamera.stop(); }catch(_){}
-      try{ await scanSafeCamera.clear(); }catch(_){}
-    }
-    scanSafeCameraActive=false;
-    scanSafeCamera=null;
-    setScannerButton(false);
-    const frame=document.querySelector('.scan-frame');
-    if(frame && !frame.querySelector('#scanSafeQrReader')){
-      frame.innerHTML='<div><div class="barcode" style="width:140px;height:70px"></div><h3 style="font-size:13px;margin:12px 0 4px">Point the camera at the barcode</h3><div class="muted" style="font-size:10px">Center the full 1D barcode inside the frame.</div></div>';
-    }
-  }
-
-  function renderQrVerificationResult(data){
-    const box=document.getElementById('scanResult');
-    if(!box) return;
-    box.classList.remove('hidden');
-
-    const ok=!!data?.valid;
-    const status=ok?'VERIFIED':String(data?.result||'INVALID').toUpperCase();
-    const statusClass=ok?'green':'red';
-    const color=ok?'#0a9637':'#b42318';
-    const message=ok?'Evacuee record found and verified in ScanSafe.':scanEsc(data?.message||'barcode could not be verified.');
-    const assignment=data?.space_name || data?.space_code || 'Not assigned';
-    const now=data?.scanned_at ? new Date(data.scanned_at) : new Date();
-
-    box.innerHTML=`
-      <div class="verified-mark">${ok?'✓':'!'}</div>
-      <h2 style="color:${color};text-align:center;margin:10px 0 4px">${scanEsc(status)}</h2>
-      <p style="text-align:center;font-size:10px;color:#667085">${message}</p>
-      <div class="detail-list">
-        <div class="detail-line"><b>Barcode Value</b><span>${scanEsc(data?.qr_value||'')}</span></div>
-        <div class="detail-line"><b>Name</b><span>${scanEsc(data?.full_name||'—')}</span></div>
-        <div class="detail-line"><b>Group</b><span>${scanEsc(data?.group_size||'—')}</span></div>
-        <div class="detail-line"><b>Space</b><span>${scanEsc(assignment)}</span></div>
-        <div class="detail-line"><b>Status</b><span><span class="pill ${statusClass}">${scanEsc(status)}</span></span></div>
-        <div class="detail-line"><b>Date & Time</b><span>${scanEsc(now.toLocaleString())}</span></div>
-        <div class="detail-line"><b>Scanned By</b><span>${scanEsc(window.ScanSafeDB.profile?.full_name||'Authorized Staff')}</span></div>
-      </div>`;
-
-    const lastCard=document.querySelector('.scanner-page-grid > section:nth-child(2)');
-    if(lastCard && ok){
-      lastCard.innerHTML=`
-        <div style="display:flex;justify-content:space-between">
-          <h3 class="section-h">Last Scanned Evacuee</h3><span class="muted" style="font-size:10px">Just now</span>
-        </div>
-        <div style="display:flex;gap:16px;align-items:center">
-          <div class="person-round"><svg class="icon xl"><use href="assets/icons.svg#user"></use></svg></div>
-          <div>
-            <h2 style="font-size:17px;margin:0">${scanEsc(data.full_name||'Evacuee')}</h2>
-            <div class="muted" style="font-size:10px;line-height:1.7">
-              Age: ${scanEsc(data.age ?? '—')} &nbsp; | &nbsp; ${scanEsc(data.gender||'—')}<br>
-              Group: <b>${scanEsc(data.group_size||1)}</b><br>
-              Space: <b>${scanEsc(data.space_code||'Not assigned')}</b><br>
-              Status: <span class="pill green">Verified</span>
-            </div>
-          </div>
-        </div>
-        <div class="detail-list" style="margin-top:20px">
-          <div class="detail-line"><b>Shelter</b><span>${scanEsc(data.shelter_name||'Main School Building')}</span></div>
-          <div class="detail-line"><b>Accommodation Assignment</b><span>${scanEsc(assignment)}</span></div>
-          <div class="detail-line"><b>Group Size</b><span>${scanEsc(data.group_size||1)} members</span></div>
-        </div>
-        <button class="btn out full" onclick="go('evacuees.html')">View Full Evacuee Details →</button>`;
-    }
-  }
-
+  // Scanner verification and GBEAA allocation use one staff-only server RPC.
+  function scannerPageActive(){return mapPage()==='barcode-scanner.html';}
+  function scanEsc(value){return adminLiveEsc(value);}
   async function loadRecentScanHistory(){
     const sb=readyClient();
-    if(!sb || !scannerPageActive()) return;
-    const table=document.querySelector('.scanner-bottom section:first-child table.table');
-    if(!table) return;
-    const head=table.querySelector('tr')?.outerHTML || '<tr><th>#</th><th>Name</th><th>Barcode</th><th>Room</th><th>Time</th><th>Status</th></tr>';
-    const {data,error}=await sb.rpc('get_recent_scan_history',{p_limit:10});
-    if(error){
-      console.warn('Scan history:',error.message);
-      table.innerHTML=head+'<tr><td colspan="6">Scan history could not be loaded. Reload to try again.</td></tr>';
-      return;
-    }
-    const rows=(data||[]).map((r,i)=>`
-      <tr>
-        <td>${i+1}</td>
-        <td>${scanEsc(r.full_name||'Unknown')}</td>
-        <td>${scanEsc(r.qr_value||'')}</td>
-        <td>${scanEsc(r.space_code||'—')}</td>
-        <td>${scanEsc(new Date(r.scanned_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</td>
-        <td><span class="pill ${r.scan_result==='verified'?'green':'yellow'}">${scanEsc(r.scan_result||'')}</span></td>
-      </tr>`).join('');
-    table.innerHTML=head+(rows||'<tr><td colspan="6" style="text-align:center">No scans yet.</td></tr>');
-  }
-
-  async function verifyScanSafeQr(qrValue){
-    const sb=readyClient();
-    const value=String(qrValue||'').trim();
-    if(!value){ if(typeof toast==='function') toast('Enter or scan a barcode.'); return null; }
-    if(!sb){
-      if(typeof toast==='function') toast('Supabase is not configured yet.');
-      return null;
-    }
-
-    const {data,error}=await sb.rpc('verify_qr_code',{p_qr_value:value});
-    if(error){
-      console.error('Barcode verification:',error);
-      renderQrVerificationResult({valid:false,result:'invalid',qr_value:value,message:error.message});
-      return null;
-    }
-    renderQrVerificationResult(data||{valid:false,result:'invalid',qr_value:value,message:'No record returned.'});
-    await loadRecentScanHistory();
-    return data;
-  }
-
-  async function scanNowDatabase(){
-    if(!scannerPageActive()) return;
-    if(scanSafeCameraActive){
-      await stopScanSafeCamera();
-      return;
-    }
-
-    const loaded=await ensureQrScannerLibrary();
-    if(!loaded){
-      if(typeof toast==='function') toast('barcode scanner library could not load. Use manual QR search.');
-      return;
-    }
-
-    const frame=document.querySelector('.scan-frame');
-    if(!frame) return;
-    frame.innerHTML='<div id="scanSafeQrReader" style="width:100%;height:100%"></div>';
-
+    const table=document.querySelector('#scannerHistory');
+    if(!sb || !scannerPageActive() || !table) return;
+    const ownerId=window.ScanSafeDB.session?.user?.id,role=window.ScanSafeDB.profile?.role;
+    const revision=window.ScanSafeScanner?.inspect().revision;
+    const current=()=>window.ScanSafeDB.session?.user?.id===ownerId && window.ScanSafeDB.profile?.role===role && window.ScanSafeScanner?.inspect().revision===revision;
+    if(!ownerId || !['admin','staff'].includes(role)) return;
+    const head='<tr><th>#</th><th>Name</th><th>Barcode</th><th>Space</th><th>Time</th><th>Verification</th></tr>';
     try{
-      const formats=window.Html5QrcodeSupportedFormats
-        ? [
-            window.Html5QrcodeSupportedFormats.CODE_128,
-            window.Html5QrcodeSupportedFormats.CODE_39,
-            window.Html5QrcodeSupportedFormats.EAN_13,
-            window.Html5QrcodeSupportedFormats.EAN_8,
-            window.Html5QrcodeSupportedFormats.UPC_A,
-            window.Html5QrcodeSupportedFormats.UPC_E,
-            window.Html5QrcodeSupportedFormats.ITF,
-            window.Html5QrcodeSupportedFormats.CODABAR
-          ].filter(Boolean)
-        : undefined;
-      scanSafeCamera=new window.Html5Qrcode(
-        'scanSafeQrReader',
-        formats ? {formatsToSupport:formats, verbose:false} : {verbose:false}
-      );
-      scanSafeCameraActive=true;
-      setScannerButton(true);
-
-      await scanSafeCamera.start(
-        {facingMode:'environment'},
-        {fps:10, qrbox:{width:250,height:100}, aspectRatio:1.777},
-        async(decodedText)=>{
-          if(!decodedText || decodedText===scanSafeLastDecoded) return;
-          scanSafeLastDecoded=decodedText;
-          await stopScanSafeCamera();
-          await verifyScanSafeQr(decodedText);
-          setTimeout(()=>{ scanSafeLastDecoded=null; },1500);
-        },
-        ()=>{}
-      );
-    }catch(err){
-      console.error(err);
-      await stopScanSafeCamera();
-      if(typeof toast==='function'){
-        toast('Camera could not start. Allow camera permission and use HTTPS/localhost, or enter the barcode manually.');
-      }
-    }
+      const {data,error}=await sb.rpc('get_recent_scan_history',{p_limit:10});
+      if(!current()) return;
+      if(error) throw error;
+      table.innerHTML=head+((data||[]).map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+scanEsc(r.full_name||'Unknown')+'</td><td>'+scanEsc(r.qr_value||'')+'</td><td>'+scanEsc(r.space_code||'Not assigned')+'</td><td>'+scanEsc(r.scanned_at?new Date(r.scanned_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</td><td>'+scanEsc(r.scan_result||'')+'</td></tr>').join('')||'<tr><td colspan="6">No scans yet.</td></tr>');
+    }catch(error){if(current()) table.innerHTML=head+'<tr><td colspan="6">Scan history is unavailable. '+scanEsc(error.message||'Try again.')+'</td></tr>';}
   }
-
-  async function manualScanDatabase(){
-    const value=document.getElementById('manualBarcode')?.value||'';
-    await verifyScanSafeQr(value);
+  function initScanSafeScanner(){
+    if(!window.ScanSafeScanner) return;
+    window.ScanSafeScanner.init({
+      getClient:readyClient,
+      getContext:()=>({userId:window.ScanSafeDB.session?.user?.id,role:window.ScanSafeDB.profile?.role}),
+      refresh:()=>Promise.allSettled([loadRecentScanHistory(),loadAccommodationState(),loadAdminLiveSnapshot()])
+    });
+    window.scanNow=()=>window.ScanSafeScanner.toggle();
+    window.manualScan=()=>window.ScanSafeScanner.manual();
   }
 
   // =========================================================
@@ -1641,7 +2324,7 @@
   function isEvacueeAppPage(){
     return [
       'user-portal.html','my-information.html','user-room.html',
-      'user-notifications.html','user-messages.html','profile.html'
+      'user-notifications.html','user-messages.html','profile.html','user-needs.html'
     ].includes(mapPage());
   }
 
@@ -1678,8 +2361,8 @@
   // Run after the Phase 4 bootstrap handler so the overrides remain last.
   document.addEventListener('DOMContentLoaded', async function(){
     if(scannerPageActive()){
-      window.scanNow=scanNowDatabase;
-      window.manualScan=manualScanDatabase;
+      await bootstrapSession();
+      initScanSafeScanner();
       await loadRecentScanHistory();
     }
     setupEvacueePwa();
@@ -2378,11 +3061,11 @@
   const phase9AdminOnlyPages=new Set(['user-management.html','settings.html']);
   const phase9StaffPages=new Set([
     'admin-dashboard.html','evacuees.html','shelter-room.html','barcode-scanner.html',
-    'messages.html','reports.html','user-management.html','settings.html'
+    'messages.html','reports.html','user-management.html','settings.html','needs-requests.html'
   ]);
   const phase9EvacueePages=new Set([
     'user-portal.html','my-information.html','user-room.html',
-    'user-notifications.html','user-messages.html','profile.html'
+    'user-notifications.html','user-messages.html','profile.html','user-needs.html'
   ]);
 
   let phase9AuthListenerReady=false;
@@ -2454,6 +3137,9 @@
     sb.auth.onAuthStateChange((event,session)=>{
       window.ScanSafeDB.session=session||null;
       if(event==='SIGNED_OUT'){
+        window.ScanSafeOperations?.reset();
+        document.querySelectorAll('[data-operations-link]').forEach(link=>{link.hidden=true;});
+        window.ScanSafeAppPromo?.reset();
         window.ScanSafeDB.profile=null;
         localStorage.removeItem('scanSafeLoginRole');
         localStorage.removeItem('scansafePrototypeStateV4');
@@ -2474,6 +3160,12 @@
         // Auth callbacks must finish before another Supabase request starts.
         setTimeout(async()=>{
           await getProfile(session.user.id);
+          document.querySelectorAll('[data-operations-link]').forEach(link=>{
+            link.hidden=!(window.ScanSafeDB.profile?.id===window.ScanSafeDB.session?.user?.id && window.ScanSafeDB.profile?.role==='admin');
+          });
+          window.ScanSafeNeeds?.refresh();
+          window.ScanSafeOperations?.refresh();
+          if(scannerPageActive() && !['admin','staff'].includes(window.ScanSafeDB.profile?.role)) window.ScanSafeScanner?.reset();
           if(isEvacueeAppPage()){
             if(evacueeRefreshPromise) await evacueeRefreshPromise;
             loadCurrentEvacueeIntoPrototype();
@@ -2616,12 +3308,12 @@
   }
 
   function gbeaaRecommendationText(rec){
-    if(!rec) return 'GBEAA recommendation unavailable.';
-    if(!rec.recommended) return `GBEAA: ${rec.reason || 'No valid accommodation found.'}`;
+    if(!rec) return 'Automatic recommendation unavailable.';
+    if(!rec.recommended) return `Automatic assignment: ${rec.reason || 'No valid accommodation found.'}`;
 
     const tier=rec.overflow_used?'Overflow fallback':'Primary';
     const access=rec.requires_accessibility?' • accessibility required':'';
-    return `GBEAA: ${rec.space_name} • ${tier} • ${rec.remaining_after} slot${Number(rec.remaining_after)===1?'':'s'} remain after assignment${access}`;
+    return `Automatic recommendation: ${rec.space_name} • ${tier} • ${rec.remaining_after} slot${Number(rec.remaining_after)===1?'':'s'} remain after assignment${access}`;
   }
 
   async function assignSpaceFromDatabaseWithGbeaa(spaceCode){
@@ -2660,12 +3352,12 @@
     const hint=document.getElementById('assignmentHint');
     const list=document.getElementById('eligibleGroupsList');
 
-    if(title) title.textContent='GBEAA Accommodation Assignment';
+    if(title) title.textContent='Automatic Accommodation Assignment';
 
     if(hint){
       hint.textContent=
         `Selected map space: ${selected.space_name||spaceCode} (${available} slots available). `+
-        `GBEAA evaluates live capacity, group size, accessibility, primary hallway priority, and greedy best-fit before assignment.`;
+        `The system evaluates live capacity, group size, accessibility requirements, primary accommodation priority, and best fit.`;
     }
 
     if(list){
@@ -2696,7 +3388,7 @@
                     class="btn ${hasRec?'red':'soft'}"
                     ${hasRec?'':'disabled'}
                     onclick="confirmGbeaaAssignment('${g.id}')">
-                    ${hasRec?'Assign via GBEAA':'No Valid GBEAA Space'}
+                    ${hasRec?'Use Automatic Assignment':'No Valid Automatic Space'}
                   </button>
                 </div>
               </div>`;
@@ -2713,12 +3405,12 @@
   async function confirmGbeaaAssignmentDatabase(groupToken){
     const sb=readyClient();
     if(!sb){
-      if(typeof toast==='function') toast('Backend unavailable. GBEAA assignment was not saved.');
+      if(typeof toast==='function') toast('Backend unavailable. Automatic assignment was not saved.');
       return;
     }
 
     if(!String(groupToken||'').startsWith('DB:')){
-      if(typeof toast==='function') toast('GBEAA requires a Supabase-backed evacuee group.');
+      if(typeof toast==='function') toast('Automatic assignment requires a database-backed evacuee group.');
       return;
     }
 
@@ -2735,7 +3427,7 @@
     });
 
     if(error){
-      if(typeof toast==='function') toast('GBEAA assignment failed: '+error.message);
+      if(typeof toast==='function') toast('Automatic assignment failed: '+error.message);
       return;
     }
 
@@ -2748,7 +3440,7 @@
     const overflow=data?.overflow_used?' (overflow fallback)':'';
     if(typeof toast==='function'){
       toast(
-        `GBEAA assigned ${group.name} to ${data?.space_name||data?.space_code}`+
+        `Automatic assignment placed ${group.name} to ${data?.space_name||data?.space_code}`+
         `${overflow}. ${Number(data?.remaining_after||0)} slot(s) remain.`
       );
     }
@@ -2887,11 +3579,11 @@
       }
 
       const s=document.createElement('script');
-      s.src='https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js';
+      s.src='assets/vendor/JsBarcode.all.min.js';
       s.async=true;
       s.dataset.scansafeJsbarcode='1';
       s.onload=()=>resolve(!!window.JsBarcode);
-      s.onerror=()=>resolve(false);
+      s.onerror=()=>{s.remove();scanSafeJsBarcodePromise=null;resolve(false);};
       document.head.appendChild(s);
     });
 
@@ -3002,6 +3694,7 @@
 
   window.ScanSafeBarcode={
     render:()=>renderScanSafeBarcodes(document),
+    ensureLibrary:ensureScanSafeBarcodeLibrary,
     value:()=>window.currentState?.().user?.qrCode||null
   };
 
@@ -3026,8 +3719,10 @@
   };
 
   if(isEvacueeAppPage()){
+    window.scrollToUserQR=openLiveEvacueeBarcode;
     window.renderUserPrototype=renderLiveEvacueeAccount;
     window.selectSpace=selectLiveEvacueeSpace;
+    window.showUserMapViewerSpace=selectLiveEvacueeViewerSpace;
     window.renderUserAssignmentSummary=renderLiveEvacueeAssignment;
     window.renderUserSpaceList=renderLiveEvacueeSpaces;
     window.sendMessage=p78SendMessage;
@@ -3043,6 +3738,15 @@
     resetEvacueeLiveAccount();
     renderLiveEvacueeAccount();
     document.addEventListener('DOMContentLoaded',()=>{
+      document.addEventListener('click',event=>{
+        const link=event.target.closest?.('.mobile-bottom-nav a');
+        if(link && link.getAttribute('href')?.endsWith('#qr')){
+          event.preventDefault();openLiveEvacueeBarcode();
+        }
+      });
+      window.addEventListener('hashchange',()=>{
+        if(location.hash==='#qr') openLiveEvacueeBarcode();
+      });
       const refresh=()=>{if(document.visibilityState==='visible') loadCurrentEvacueeIntoPrototype();};
       const startTimer=()=>{if(!evacueeLiveTimer) evacueeLiveTimer=setInterval(refresh,10000);};
       startTimer();

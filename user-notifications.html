@@ -5,7 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ScanSafe User</title>
-    <link rel="stylesheet" href="assets/style.css?v=evacuee-live-v15">
+    <link rel="stylesheet" href="assets/style.css?v=operations-v22">
+<link rel="stylesheet" href="assets/account-media.css?v=integration-v23">
+<link rel="stylesheet" href="assets/notification-center.css?v=integration-v23">
 </head>
 
 <body class="user-shell">
@@ -30,7 +32,7 @@
             </svg><span>Accommodation Assignment</span></a><a class="nav-item active"
             href="user-notifications.html"><svg class="icon ">
                 <use href="assets/icons.svg#bell"></use>
-            </svg><span>Notifications</span></a><a class="nav-item " href="user-messages.html"><svg class="icon ">
+            </svg><span>Notifications</span></a><a class="nav-item" href="user-needs.html"><svg class="icon"><use href="assets/icons.svg#edit"></use></svg><span>Request Needs</span><b class="nav-badge" data-needs-count hidden>0</b></a><a class="nav-item " href="user-messages.html"><svg class="icon ">
                 <use href="assets/icons.svg#message"></use>
             </svg><span>Messages</span></a><a class="nav-item " href="profile.html"><svg class="icon ">
                 <use href="assets/icons.svg#settings"></use>
@@ -44,8 +46,12 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="assets/app.js?v=evacuee-live-v15"></script>
-<script src="assets/supabase-bridge.js?v=evacuee-live-v15"></script>
+<script src="assets/app.js?v=needs-v19"></script>
+<script src="assets/barcode-viewer.js?v=needs-v19"></script>
+<script src="assets/needs-requests.js?v=operations-v22"></script>
+<script src="assets/account-media.js?v=live-profile-v1"></script>
+<script src="assets/notification-center.js?v=integration-v23"></script>
+<script src="assets/supabase-bridge.js?v=operations-v22"></script>
 </body>
 
 </html>
