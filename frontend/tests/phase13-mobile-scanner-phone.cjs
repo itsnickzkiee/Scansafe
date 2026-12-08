@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),{spawn}=require('node:child_process');
-const root=process.cwd(),dist=path.join(root,'dist-mobile-scanner');
+const root=process.cwd(),pwa=process.argv.includes('--pwa'),dist=path.join(root,pwa?'dist':'dist-mobile-scanner');
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'scansafe-browser-audit-'));
 const chrome=path.join(process.env.ProgramFiles,'Google/Chrome/Application/chrome.exe');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -73,7 +73,7 @@ const server=http.createServer((req,res)=>{
  const evaluate=async expression=>(await send('Runtime.evaluate',{expression,returnByValue:true})).result.value;
  let passed=0,failed=0;
  const check=async(role,route,expected)=>{
-  await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/?role='+role+'#'+route});
+  await send('Page.navigate',{url:'http://127.0.0.1:'+port+(pwa?'/staff-scanner.html':'/')+'?role='+role+'#'+route});
   let state;
   for(let i=0;i<35;i++){await sleep(200);state=await evaluate('({text:document.body?.innerText||"",hash:location.hash,error:document.documentElement.dataset.auditError||""})');if(state?.text.includes(expected)&&!state.text.includes('Loading your ScanSafe account'))break}
   const ok=state?.text.includes(expected)&&!state.text.includes('ScanSafe could not open')&&!state.text.includes('Unable to open this module');
@@ -87,6 +87,13 @@ const server=http.createServer((req,res)=>{
  };
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await check('admin','/','Pair to desktop');
+ if(pwa){
+  const manifest=JSON.parse(fs.readFileSync(path.join(dist,'staff-scanner.webmanifest'),'utf8'));
+  if(manifest.start_url!=='./staff-scanner.html'||manifest.display!=='standalone'||!manifest.icons.every(icon=>fs.existsSync(path.join(dist,icon.src))))throw Error('Scanner PWA manifest invalid');
+  const installed=await evaluate('document.body.innerText.includes("Install ScanSafe Staff Scanner")&&document.querySelector("link[rel=manifest]").getAttribute("href").includes("staff-scanner.webmanifest")');
+  if(!installed)throw Error('Scanner install entry missing');
+  console.log('PASS independent scanner manifest and install guidance');passed++;
+ }
  const run=async(name,action,predicate)=>{await evaluate(action);let ok=false;for(let i=0;i<35;i++){await sleep(150);ok=await evaluate(predicate);if(ok)break}console.log((ok?'PASS':'FAIL')+' '+name);if(!ok)throw Error(name);passed++};
  await run('enter pairing code','(()=>{const e=document.querySelector("input[maxlength]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"1ABC2DEF3456");e.dispatchEvent(new Event("input",{bubbles:true}))})()','!Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Connect scanner").disabled');
  await run('paired camera appears','Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Connect scanner").click()','!!document.querySelector("#scannerCameraSelect")');
