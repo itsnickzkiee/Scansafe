@@ -210,3 +210,7 @@ main.scanner-page{width:100%;max-width:none;margin:0;padding:18px;min-width:0}
 
 
 .ss-manual-contingency{min-width:0;margin:10px 0}.ss-manual-contingency .panel{min-width:0}.ss-manual-notice{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #ead8bc;border-radius:12px;background:#fff7eb;color:#76521d}.ss-manual-notice svg{flex:none}.ss-manual-notice p{margin:4px 0;font-size:13px}.ss-manual-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}.ss-manual-steps>div{display:grid;gap:5px;border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#f5f8fc}.ss-manual-steps small{color:#526175}.ss-manual-contingency a.button{white-space:normal;max-width:100%;display:inline-flex;gap:8px;align-items:center}
+
+/* Keep the accessible custom password toggle; suppress Edge's duplicate native reveal control. */
+.password input::-ms-reveal,.password input::-ms-clear{display:none}
+.evacuee-app-download{display:grid;gap:6px;margin-top:12px;text-align:center}.evacuee-app-download .button{background:#fff7f6}.evacuee-app-download .button:hover{background:#feeceb}.evacuee-app-download small{font-size:12px}
