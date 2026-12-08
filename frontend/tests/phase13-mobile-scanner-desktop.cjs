@@ -89,7 +89,7 @@ const server=http.createServer((req,res)=>{
  await run('mobile capture automatically opens verification without writing attendance','void 0','document.body.innerText.includes("Household verified")&&window.fixtureLookupCalls===1&&window.fixtureAttendanceCalls===0&&window.fixtureScanCalls===0');
  await sleep(3000);
  await run('polling does not repeat the same capture','void 0','window.fixtureLookupCalls===1&&window.fixtureAttendanceCalls===0');
- await run('disconnect clears inbox','Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Disconnect").click()','!document.body.innerText.includes("Synthetic Representative")');
+ await run('disconnect clears inbox','Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Disconnect").click()','!document.body.innerText.includes("Mobile scan inbox")&&document.body.innerText.includes("Disconnected")&&document.body.innerText.includes("Household verified")');
  console.log('Browser fixture checks: '+passed+' passed, '+failed+' failed');socket.close();if(failed)process.exitCode=1;
  }finally{proc.kill();server.close();setTimeout(()=>process.exit(process.exitCode||0),500)}
 })().catch(e=>{console.error(e.message);server.close();process.exit(1)});
