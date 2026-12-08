@@ -1,0 +1,115 @@
+{
+  "scope": "disposable PostgreSQL application schema fixture; no real users or cloud services",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "18f81439ce65628236c5b01989259857",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "b0477ae44b2ea19858bb1424a52fcd0f"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "eight trigger-only routines deny direct client execution; fixed search path",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "trigger_routines": 8,
+        "client_roles": 2
+      }
+    },
+    {
+      "case": "native verified roster from actual approval",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2
+      }
+    },
+    {
+      "case": "saved reviewed proposal does not reserve before execution",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "proposal_id": 1,
+        "occupancy": 0
+      }
+    },
+    {
+      "case": "stale saved proposal rejected without reservation mutation",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "whole-first concurrent split loses stale capacity review",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole_slots": 1,
+        "split_slots": 0
+      }
+    },
+    {
+      "case": "no capacity oversubscription or duplicate saved review",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "overbooked_rooms": 0,
+        "saved_proposals": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "scope": "application schema-only catalog replica with local auth/storage stubs; no cloud services or real data",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "18f81439ce65628236c5b01989259857",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "b0477ae44b2ea19858bb1424a52fcd0f"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "native verified roster from actual approval",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2
+      }
+    },
+    {
+      "case": "native reviewed split reserves two rooms under real UUID identities",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "split_slots": 2,
+        "households": 1
+      }
+    },
+    {
+      "case": "split member needs request uses actual placement, retry and foreign recipient checks",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "requests": 1,
+        "space_id": 1,
+        "split_reservation_id": 1
+      }
+    },
+    {
+      "case": "existing personnel guard prevents unassigned status mutation",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": "pending"
+      }
+    },
+    {
+      "case": "actual closure preview includes split household; premature closure rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "groups": 1,
+        "people": 2,
+        "discrepancies": 0
+      }
+    },
+    {
+      "case": "ordinary household shares space with split placement",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_slots": 2,
+        "split_slots": 2,
+        "shared_room_slots": 3
+      }
+    },
+    {
+      "case": "ordinary release retains split slots in shared room",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "split_slots": 2,
+        "shared_room_slots": 1
+      }
+    },
+    {
+      "case": "legacy scanner fails closed for managed split household",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "mode": "blocked"
+      }
+    },
+    {
+      "case": "existing attendance capacity RPC reflects split reservations and native presence",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved": 2,
+        "present": 1,
+        "unknown": 0
+      }
+    },
+    {
+      "case": "native visit trigger records selected arrival; stale review rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "native_open_visits": 1
+      }
+    },
+    {
+      "case": "native check-in guard confirms only after both arrivals",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "native_open_visits": 2
+      }
+    },
+    {
+      "case": "owner-only portal and staff report permissions",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "owner_members": 2
+      }
+    },
+    {
+      "case": "native departure and reentry retain all visits",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "native_visits": 3,
+        "present": 2
+      }
+    },
+    {
+      "case": "native concurrent reunion duplicate rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "existing capacity RPC and legacy scanner remain consistent after reunion",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved": 2,
+        "present": 2,
+        "legacy_mode": "blocked"
+      }
+    },
+    {
+      "case": "reunion preserves native open visits and moves canonical reservation",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_slots": 2,
+        "present": 2
+      }
+    },
+    {
+      "case": "native history retained after final release",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "historical_visits": 3,
+        "reserved_slots": 0,
+        "present": 0
+      }
+    },
+    {
+      "case": "actual verified readmission rejects request during cooldown",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "readmission_ready": false,
+        "historical_visits": 3
+      }
+    },
+    {
+      "case": "eligible verified readmission preserves visits and resets current attendance",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "historical_visits": 3,
+        "current_arrivals": 0
+      }
+    },
+    {
+      "case": "readmitted household receives original whole GBEAA reservation and releases normally",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole_slots_before_release": 2,
+        "split_slots": 0
+      }
+    },
+    {
+      "case": "old closure revision rejected after lifecycle changes",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "actual operation closes after managed release",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": "closed",
+        "reserved_slots": 0
+      }
+    }
+  ]
+}

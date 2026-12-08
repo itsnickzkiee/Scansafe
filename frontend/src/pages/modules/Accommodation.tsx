@@ -1,0 +1,43 @@
+import './admin-refine.css';
+import './evacuee-live.css';
+import {ManagedStageScanner} from '../../components/ManagedStagePanels';
+import {CapacityAdvisoryPanel} from '../../components/CapacityAdvisoryPanel';
+import {useState} from 'react';
+import {Link} from 'react-router-dom';
+import {Building2,RefreshCw,MapPin,Users,Info,Eye} from 'lucide-react';
+import {Badge,Card,Stats,Table,Filter} from '../../components/UI';
+import {readReservationSnapshot} from '../../services/reservations';
+import {ReservationIntegrityPanel} from '../../components/ReservationIntegrityPanel';
+
+import {useMapRead} from '../../hooks/useMapRead';
+import {AttendanceCapacityPanel} from '../../components/AttendanceCapacityPanel';
+import {AssignmentPanel} from '../../components/AssignmentPanel';
+import {ExploreFloorPlan,SpaceDetail,MapLegend,zones,mapCode,spaceStatus} from '../../components/StaticFloorPlan';
+import {readMapOccupants,checkedIn} from '../../services/mapOccupants';
+export default function Accommodation(){
+ const [id,setId]=useState('A1'),[q,Q]=useState(''),[filter,F]=useState(''),[override,O]=useState(false);
+ const reservationState=useMapRead(readReservationSnapshot),occupants=useMapRead(readMapOccupants); const {loading,refresh,updated}=reservationState; const data=!reservationState.error&&reservationState.data?.consistent?reservationState.data.spaces:null; const error=reservationState.error||(reservationState.data&&!reservationState.data.consistent?'Reservation ledger requires reconciliation. Allocation tools disabled.':'');
+
+ const active=(data??[]).filter(s=>s.status!=='inactive'),spaces=active.filter(s=>s.is_primary),mapped=spaces.filter(s=>zones.some(z=>z[0]===mapCode(s.space_code)));
+ const shelters=new Set(mapped.map(s=>String(s.shelter_id)));
+ const matches=mapped.filter(s=>mapCode(s.space_code)===id);
+ const selected=shelters.size===1&&matches.length===1?matches[0]:undefined;
+ const capacity=active.reduce((n,s)=>n+Number(s.capacity),0),occupied=active.reduce((n,s)=>n+Number(s.current_occupancy),0);
+ const people=selected?(occupants.data??[]).filter(o=>String(o.space_id)===String(selected.space_id)):[];
+ const rows=spaces.filter(s=>(!filter||spaceStatus(s)===filter)&&[s.space_code,s.space_name,zones.find(z=>z[0]===mapCode(s.space_code))?.[5]].join(' ').toLowerCase().includes(q.toLowerCase()));
+ const tones:Record<string,string>={'Available':'#15803d','Near capacity':'#d97706','Critical capacity':'#dc2626','Full':'#991b1b','Non-assignable':'#94a3b8'};
+ const zoneStates=Object.fromEntries(zones.map(([code])=>{const found=mapped.filter(s=>mapCode(s.space_code)===code);const s=!error&&shelters.size===1&&found.length===1?found[0]:undefined;return [code,s?{label:spaceStatus(s),color:tones[spaceStatus(s)]??'#94a3b8'}:{label:'Unverified',color:'#94a3b8'}]}));
+
+ const update=()=>{refresh();occupants.refresh()};
+ return <div className="accommodation-workspace admin-accommodation" data-map-revision="live-snapshot-v3"><section className="admin-module-banner"><span className="admin-module-icon"><Building2 size={27}/></span><div><small className="admin-module-kicker">SHELTER CAPACITY</small><h1>Accommodation management</h1><p>Inspect designated spaces and reconciled reservations on the original floor plan.</p><div className="admin-module-context"><Badge value={error?'Unavailable':data?'Ledger confirmed':'Checking records'}/><small>Reservations are separate from physical attendance.</small></div></div></section><div className="map-page-toolbar"><p className="muted">Monitor live capacity, checked-in occupants, and designated accommodation spaces.</p><div className="map-toolbar-actions"><span className="map-floor-label"><Building2 size={16}/> Ground Floor</span><span className="map-live-label" role="status"><span className={error?"offline-dot":"live-dot"}/>{error?"Auto retry every 5s":"Auto refresh every 5s"}</span><button disabled={loading} onClick={update}><RefreshCw size={16}/> Refresh</button></div></div><section aria-label="Capacity overview"><h2 className="map-section-label">Capacity overview</h2>{error&&<div className="map-data-error" role="alert"><strong>Live map data unavailable</strong><span>{error}{data?" Last confirmed values are retained below; do not use them for allocation.":""}</span><div><button onClick={update}>Retry</button><Link className="button" to="/app/diagnostics">Connection Diagnostics</Link></div></div>}{data?<Stats items={[['Recorded capacity',capacity],['Reserved slots',occupied],['Remaining capacity',Math.max(0,capacity-occupied)],['Primary spaces',spaces.length]]}/>:<Stats items={[[ 'Recorded capacity','—'],['Reserved slots','—'],['Remaining capacity','—'],['Primary spaces','—']]}/>}</section>
+ <ReservationIntegrityPanel state={reservationState}/><ManagedStageScanner/><AttendanceCapacityPanel interval={5000}/><CapacityAdvisoryPanel interval={5000}/><div className="map-workspace-grid"><div className="map-primary-column"><Card title="Ground Floor – Accommodation Layout" action={<span className="map-live-label"><span className={data&&!error?'live-dot':'offline-dot'}/>{error?(data?'Last confirmed data':'Data unavailable'):data?(loading?'Refreshing':'Live availability loaded'):'Loading'}</span>}><p className="map-card-subtitle">Original floor plan. Click a designated space to inspect its live records.</p><ExploreFloorPlan selected={id} onSelect={setId} space={selected} zoneStates={zoneStates} expandedButton/><p className="map-legend-caption">Gray zones are unverified. Color bands indicate reserved capacity, not physical headcount.</p>{updated&&<p className="map-last-update">Last confirmed: {new Date(updated).toLocaleTimeString()}</p>}{shelters.size>1&&<p role="alert">Multiple shelters have matching map zones. Space details cannot be matched unambiguously.</p>}</Card></div>
+ <div className="map-info-column"><Card title="Accommodation Space Details"><SpaceDetail space={selected} code={id}/><div className="map-monitor-note"><Info size={18}/><div><strong>Automatic assignment</strong><p>Accommodation is normally assigned during barcode check-in using existing GBEAA logic.</p></div></div><div className="map-occupant-heading"><h3><Users size={17}/> Active household reservations</h3>{selected&&occupants.data&&!occupants.error&&<span>{people.length} group{people.length===1?'':'s'}</span>}</div>{!selected?<p className="map-empty">Selected space data unavailable.</p>:occupants.error?<p role="alert">{occupants.error}</p>:!occupants.data?<p className="map-empty">Loading occupants...</p>:people.length?<div className="map-occupant-list">{people.map(o=><div className="map-occupant-row" key={o.assignment_id}><span className="chat-avatar">{o.full_name?.split(' ').slice(0,2).map(s=>s[0]).join('')}</span><span className="contact-copy"><strong>{o.full_name}</strong><small>Group of {o.group_size??'unknown'}{o.arrival_time?' · '+new Date(o.arrival_time).toLocaleString():''}</small></span><Badge value={checkedIn(o)?'Group arrival recorded':'Reserved'}/></div>)}</div>:<p className="map-empty">No active assignments recorded for this space.</p>}</Card>{selected&&<AttendanceCapacityPanel spaceId={Number(selected.space_id)} interval={5000}/>}<Card title="Accommodation Space Status"><MapLegend/></Card></div></div>
+ <Card title="All Primary Accommodation Spaces"><Filter query={q} setQuery={Q} status={filter} setStatus={F} options={['Available','Near capacity','Critical capacity','Full','Non-assignable']} placeholder="Search space or location"/>{data?<Table headers={['Space','Location','Capacity','Reserved','Available','Status','Action']} rows={rows.map(s=>[<span className={mapCode(s.space_code)===id?'map-directory-selected':''}>{s.space_name}</span>,zones.find(z=>z[0]===mapCode(s.space_code))?.[5]??'Not mapped',s.capacity,s.current_occupancy,Math.max(0,s.capacity-s.current_occupancy),<Badge value={spaceStatus(s)}/>,<button aria-label={'View '+s.space_name} disabled={shelters.size!==1||mapped.filter(m=>mapCode(m.space_code)===mapCode(s.space_code)).length!==1} onClick={()=>{setId(mapCode(s.space_code));document.querySelector('.map-workspace-grid')?.scrollIntoView({behavior:'smooth',block:'start'})}}><Eye size={16}/> View</button>])}/>:<p>Database records unavailable.</p>}</Card>
+ <Card title="Exceptional manual assignment"><p className="muted">Use this only when staff intervention is necessary. Normal accommodation happens during barcode check-in.</p><button aria-expanded={override} onClick={()=>O(v=>!v)}>{override?'Hide assignment tools':'Open assignment tools'}</button>{override&&data&&!error&&<div className="map-override"><AssignmentPanel space={selected} onChanged={update}/></div>}</Card></div>
+}
+
+
+
+
+
+

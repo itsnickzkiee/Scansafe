@@ -1,0 +1,26 @@
+﻿const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+function load(name,dependencies,globals={}){const src=fs.readFileSync(path.join(__dirname,'../src/services/'+name+'.ts'),'utf8');const compiled=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const module={exports:{}};vm.runInNewContext(compiled,{module,exports:module.exports,require:n=>{assert.equal(n,'./supabase');return dependencies},...globals});return module.exports}
+function adminHarness(role='admin',change=false){
+ const calls=[];let sessionCalls=0;
+ const rows={profiles:[{id:'admin1',full_name:'Fixture Admin',role:'admin'},{id:'staff1',full_name:'Fixture Staff',role:'staff'},{id:'ev1',full_name:'Fixture Evacuee',role:'evacuee'}],shelters:[{shelter_id:1,shelter_name:'Fixture',status:'active'}]};
+ const sb={rpc:async name=>{calls.push(name);if(name==='get_scansafe_report_summary')return {data:{active_shelters:1,shelters:[{shelter_id:1,shelter_name:'Fixture',capacity:10,occupied:2}]},error:null};if(name==='scansafe_admin_dashboard_snapshot')return {data:{spaces:[{space_id:1,shelter_id:1,space_code:'A1',space_name:'Hallway A1',capacity:10,current_occupancy:2,is_primary:true,status:'active'}]},error:null};return {data:{owner_id:'admin1',personnel:rows.profiles.filter(p=>p.role!=='evacuee'),evacuees:1},error:null}},auth:{getSession:async()=>({data:{session:{user:{id:change&&++sessionCalls>1?'other':'admin1'}}},error:null})},from:name=>{calls.push(name);const q={select:()=>q,order:()=>q,range:()=>q,then:r=>Promise.resolve({data:rows[name],error:null}).then(r)};return q}};
+ const s=load('admin',{backend:()=>sb,readProfile:async id=>({id,role}),readSpaces:async()=>[{space_id:1,capacity:10}]});return {s,calls};
+}
+test('personnel list separates staff from evacuee profiles',async()=>{const {s,calls}=adminHarness();const d=await s.readPersonnel();assert.equal(d.personnel.length,2);assert.equal(d.evacuees,1);assert.equal(calls[0],'get_scansafe_admin_personnel')});
+test('staff cannot load administrator directory or configuration',async()=>{const {s,calls}=adminHarness('staff');await assert.rejects(s.readPersonnel(),/Administrator access/);await assert.rejects(s.readConfiguration(),/Administrator access/);assert.equal(calls.length,0)});
+test('session change rejects directory response',async()=>{const {s}=adminHarness('admin',true);await assert.rejects(s.readPersonnel(),/Account changed/)});
+test('shelter configuration uses existing read-only queries',async()=>{const {s,calls}=adminHarness();const d=await s.readConfiguration();assert.equal(d.shelters[0].shelter_name,'Fixture');assert.equal(d.spaces[0].capacity,10);assert.deepEqual(calls,['get_scansafe_report_summary','scansafe_admin_dashboard_snapshot']);assert.equal(d.activeShelters,1)});
+const memory=new Map();
+const prefs=load('preferences',{}, {localStorage:{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},window:{dispatchEvent:()=>{}},Event:class{}});
+test('invalid stored preferences fall back to safe defaults',()=>{assert.equal(prefs.parsePreferences('bad').emergencyHighlight,true);assert.equal(prefs.parsePreferences('{"scanSound":"false"}').scanSound,true)});
+test('explicit false is preserved',()=>{const p=prefs.parsePreferences('{"emergencyHighlight":false,"scanSound":false,"dashboardRefresh":false}');assert.equal(p.emergencyHighlight,false);assert.equal(p.scanSound,false);assert.equal(p.dashboardRefresh,false)});
+test('preferences are isolated by account',()=>{prefs.savePreferences('a',{emergencyHighlight:false,scanSound:false,dashboardRefresh:false});assert.equal(prefs.loadPreferences('a').scanSound,false);assert.equal(prefs.loadPreferences('b').scanSound,true)});
+test('disabled or unsupported audio does not block scanner',()=>{assert.doesNotThrow(()=>prefs.prepareScanSound(false)());assert.doesNotThrow(()=>prefs.prepareScanSound(true)())});
+
+
+test('denied directory never bypasses backend access',async()=>{const sb={auth:{getSession:async()=>({data:{session:{user:{id:'admin1'}}},error:null})},rpc:async()=>({data:null,error:{code:'42501'}}),from:()=>{throw Error('Direct table access forbidden')}};const s=load('admin',{backend:()=>sb,readProfile:async id=>({id,role:'admin'})});await assert.rejects(s.readPersonnel(),/42501/)});
+test('mismatched directory owner fails closed',async()=>{const sb={auth:{getSession:async()=>({data:{session:{user:{id:'admin1'}}},error:null})},rpc:async()=>({data:{owner_id:'other',personnel:[],evacuees:5},error:null})};const s=load('admin',{backend:()=>sb,readProfile:async id=>({id,role:'admin'})});await assert.rejects(s.readPersonnel(),/could not be verified/)});
+
+test('configuration rejects incomplete response without direct table fallback',async()=>{const sb={auth:{getSession:async()=>({data:{session:{user:{id:'admin1'}}},error:null})},rpc:async()=>({data:{},error:null}),from:()=>{throw Error('Direct read forbidden')}};const s=load('admin',{backend:()=>sb,readProfile:async id=>({id,role:'admin'})});await assert.rejects(s.readConfiguration(),/Incomplete shelter configuration/)});

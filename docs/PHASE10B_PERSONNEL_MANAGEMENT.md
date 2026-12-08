@@ -1,0 +1,25 @@
+﻿# Phase 10B — Staff & User Management (restricted lifecycle)
+Implemented 2026-12-06 in the existing ScanSafe web project and Supabase.
+Backup: Desktop/ScanSafe-Before-Phase10B-20261206-111351.
+
+## Use
+Users > Access Management. Existing Personnel tab remains an active-role directory. Access Management includes protected administrators, active staff and suspended staff. An authorized school/project administrator creates a separate dedicated staff authentication account through Supabase Authentication administration, with the account holder's permission and confirmed email. Do not create an evacuee household registration for personnel; never enter or share another person's password. Wait until the initial 15-minute registration linking window has expired, then enter the exact Auth UUID, verify the account identity and authorization, re-enter the exact confirmed email, and record the enrollment reason. Candidate profiles initially have role evacuee because the existing Auth signup trigger assigns that role to new accounts. The new enrollment checks require no linked household or matching resident email and no resident activity. Existing resident accounts must not be converted. This is supervised staff enrollment, not in-app Auth account creation, email invitation or admin promotion. Account owner signs in again after enrollment.
+
+## Security model
+- Active roles: admin, staff, evacuee. suspended_staff is a restricted state. Admin accounts/self cannot be changed through the lifecycle RPC. No account deletion, direct privilege editing, password management or admin elevation.
+- Private RLS personnel_access_events: append-only actor/target role transition, timestamp, reason, transaction and optimistic event revision. Admin-only scoped directory/account read and transition RPCs. Role guard requires exact same-transaction event by administrator. Legacy profile updates cannot silently demote a staff account into a resident; household-link trigger requires an evacuee profile and locks the profile. Existing registration/GBEAA not rewritten.
+- Before suspension, hand over active assigned needs, current/future personnel duties and active support designation; new assignments/duties/support designation require active role and profile share lock. Staff role-gated operational RPCs consult live profile. Restrictive RLS on broad authenticated spaces/shelters/messages/notification paths for suspended_staff.
+- Suspended staff sees explicit blocked operational portal after fresh profile load, or next successful 15-second online/visible profile recheck, focus or reconnection. Server remains authoritative. Suspension is not an Auth ban, session revocation, or recall of already downloaded information or signed URLs. Compromised accounts still require authorized Auth-level session revocation/ban. Full cross-endpoint and concurrent live validation pending; do not claim instant termination of in-flight actions.
+- Existing duty schedules remain duty assignments, not granular independently enforced module permissions. No external invitations or real account creation performed.
+
+## Files
+- docs/PHASE10B_PERSONNEL_ACCESS.sql and docs/PHASE10B_ACTIVE_PERSONNEL_GUARDS.sql (both applied)
+- frontend/src/services/personnelAccess.ts, components/PersonnelAccessPanel.tsx, pages/modules/UsersPage.tsx, main.tsx
+- frontend/tests/personnel-access.test.cjs
+
+## Validation
+- Full automated suite 225/225 passed (6 new personnel lifecycle service tests with synthetic mocked responses). Vite/TypeScript production build succeeded; existing chunk-size and mixed dynamic/static imports warnings remain.
+- Live rollback negative assertions passed: resident denied lifecycle directory/account/action, administrator directory owner and protected admin record, self-suspension rejected, actual resident enrollment blocked with email withheld, stale revision rejected. No test staff accounts, no real role changes, no external email or SMS. Positive live enrollment/suspension/reactivation and actual Auth/active-session handover tests require consenting dedicated staff test account in authorized staging. Physical browser/Android validation pending. No Android APK rebuild or Git push/web deployment.
+- Post-check: 1 administrator, 0 staff, 0 suspended staff, 5 evacuee profiles, 5 registrations, 1 active assignment, 22 notifications, 0 access events. Direct authenticated profile INSERT/UPDATE/DELETE denied, direct access-event insert denied, anon lifecycle directory/mutation execution denied. GBEAA function hash b0477ae44b2ea19858bb1424a52fcd0f unchanged.
+- Security advisor: new private RLS event table intentionally has no client policies (INFO, RPC-only). Project-wide existing advisories include search-path mutable (1), anon executable security-definer (19), authenticated executable security-definer (76), leaked-password protection (1). Full review/remediation required in security QA; count is not proof of vulnerabilities or a clean audit. No broad privilege changes outside the scoped lifecycle guards.
+

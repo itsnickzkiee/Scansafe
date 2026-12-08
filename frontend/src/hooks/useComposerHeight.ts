@@ -1,0 +1,4 @@
+import {useLayoutEffect,type RefObject} from 'react';
+export function useComposerHeight(ref:RefObject<HTMLTextAreaElement|null>,text:string){
+ useLayoutEffect(()=>{const el=ref.current;if(!el)return;const fit=()=>{const c=getComputedStyle(el),line=parseFloat(c.lineHeight)||20,pad=parseFloat(c.paddingTop)+parseFloat(c.paddingBottom),border=parseFloat(c.borderTopWidth)+parseFloat(c.borderBottomWidth);el.style.resize='none';el.style.height='auto';const full=el.scrollHeight+border,cap=3*line+pad+border;el.style.height=Math.min(cap,Math.max(line+pad+border,full))+'px';el.style.overflowY=full>cap+1?'auto':'hidden'};fit();let width=el.clientWidth;const observer=new ResizeObserver(()=>{if(el.clientWidth!==width){width=el.clientWidth;fit()}});observer.observe(el);return()=>observer.disconnect()});
+}

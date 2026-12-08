@@ -1,0 +1,6 @@
+﻿const {test}=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/services/authRecovery.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+function harness(fail=false){const calls=[];const m={exports:{}};vm.runInNewContext(source,{module:m,exports:m.exports,require:()=>({backend:()=>({auth:{resend:async p=>{calls.push(p);if(fail)throw Error('Fixture');return {error:null}}}})})});return {s:m.exports,calls}}
+test('confirmation resend validates and normalizes email before request',async()=>{const {s,calls}=harness();await assert.rejects(s.resendRegistrationConfirmation('invalid'));await s.resendRegistrationConfirmation(' Test@Example.invalid ');assert.equal(calls.length,1);assert.equal(calls[0].email,'test@example.invalid');assert.equal(calls[0].type,'signup')});
+test('confirmation resend response does not reveal account existence',async()=>{const a=await harness().s.resendRegistrationConfirmation('test@example.invalid'),b=await harness(true).s.resendRegistrationConfirmation('test@example.invalid');assert.equal(a,b)});
+

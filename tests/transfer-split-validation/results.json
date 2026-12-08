@@ -1,0 +1,147 @@
+{
+  "scope": "isolated fixture; one reproduced legacy defect, candidate release and split ledger not deployed",
+  "results": [
+    {
+      "case": "legacy stale release vulnerability reproduced (expected observation)",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      }
+    },
+    {
+      "case": "transfer wins: candidate rejects stale release",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": 2,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "release wins: transfer rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "duplicate reviewed release rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "duplicate transfer rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": 2,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "two households compete for split spaces",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole": 0,
+        "active": 1,
+        "mismatch": 0,
+        "reserved": 4,
+        "placements": 4
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "duplicate split household rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "whole": 0,
+        "active": 1,
+        "mismatch": 0,
+        "reserved": 4,
+        "placements": 4
+      },
+      "rejection": "23505"
+    },
+    {
+      "case": "adultless space rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "active": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "placements": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "missing guardian review rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "active": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "placements": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "whole household recommendation takes precedence",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "active": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "placements": 0
+      },
+      "rejection": "22023"
+    },
+    {
+      "case": "over-capacity split rejected atomically",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "whole": 0,
+        "active": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "placements": 0
+      },
+      "rejection": "22023"
+    }
+  ]
+}

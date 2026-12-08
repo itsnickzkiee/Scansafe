@@ -1,0 +1,169 @@
+﻿import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, ClipboardList, Users, ScanBarcode, Map, Package, ShieldCheck, MessageSquare, BarChart3, UserCog, Settings, Globe, PanelLeftClose, PanelLeftOpen, Bell, ChevronDown, LogOut } from 'lucide-react';
+import { Brand } from './UI';
+import { useNotifications,NotificationList } from './NotificationCenter';
+import type { Profile } from '../services/supabase';
+import './sidebar-edge.css';
+
+const groups: [string, [string, string, typeof LayoutDashboard][]][] = [
+  ['OVERVIEW', [['dashboard', 'Dashboard', LayoutDashboard]]],
+  ['EVACUATION OPERATIONS', [
+    ['registrations', 'Registration Requests', ClipboardList],
+    ['evacuees', 'Evacuees', Users],
+    ['scanner', 'Barcode Scanner', ScanBarcode],
+    ['accommodation', 'Accommodation Map', Map],
+    ['needs', 'Needs Requests', Package],
+    ['operations', 'Evacuation Operations', ShieldCheck],
+  ]],
+  ['COMMUNICATION & REPORTS', [['messages', 'Messages', MessageSquare], ['notifications', 'Notifications', Bell], ['reports', 'Reports & Analytics', BarChart3]]],
+  ['ADMINISTRATION', [['users', 'User Management', UserCog], ['settings', 'Settings', Settings], ['diagnostics', 'Connection Diagnostics', Globe]]],
+];
+const mobileQuery = '(max-width: 760px)';
+
+export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profile: Profile }) {
+  const [hidden, setHidden] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobile, setMobile] = useState(() => window.matchMedia(mobileQuery).matches);
+  const [menu, setMenu] = useState('');
+  const [exitBusy,setExitBusy]=useState(false);
+  const notifications=useNotifications();
+  const loc = useLocation();
+  const navigate = useNavigate();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const side = useRef<HTMLElement>(null);
+  const expanded = mobile ? mobileOpen : !hidden;
+
+  function closeMobile() {
+    setMobileOpen(false);
+    requestAnimationFrame(() => toggle.current?.focus());
+  }
+  function toggleSidebar() {
+    setMenu('');
+    if (mobile) {
+      if (mobileOpen) closeMobile();
+      else setMobileOpen(true);
+    } else {
+      setHidden(value => !value);
+    }
+  }
+
+  useEffect(() => {
+    const q = window.matchMedia(mobileQuery);
+    const change = () => {
+      setMobile(q.matches);
+      setMobileOpen(false);
+      if (side.current?.contains(document.activeElement)) {
+        requestAnimationFrame(() => toggle.current?.focus());
+      }
+    };
+    q.addEventListener('change', change);
+    return () => q.removeEventListener('change', change);
+  }, []);
+  useEffect(() => {
+    setMobileOpen(false);
+    setMenu('');
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    toggle.current?.focus();
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mobileOpen]);
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && (mobileOpen || menu)) {
+        setMobileOpen(false);
+        setMenu('');
+        requestAnimationFrame(() => toggle.current?.focus());
+      }
+      if (e.key !== 'Tab' || !mobileOpen) return;
+      // The edge toggle is deliberately outside the drawer so it never disappears.
+      const controls = [toggle.current, ...Array.from(side.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') ?? [])].filter((el): el is HTMLElement => el !== null);
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (!controls.includes(document.activeElement as HTMLElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [mobileOpen, menu]);
+
+  const name = groups.flatMap(([, entries]) => entries).find(([path]) => loc.pathname.endsWith('/' + path))?.[1] ?? 'Dashboard';
+  return (
+    <div className={`shell ss-edge-shell ${hidden ? 'nav-hidden' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+      <button type="button" className="backdrop" aria-label="Close navigation" tabIndex={-1} hidden={!mobileOpen} onClick={closeMobile} />
+      <button
+        type="button"
+        ref={toggle}
+        className="ss-sidebar-edge"
+        aria-label={expanded ? 'Hide sidebar' : 'Show sidebar'}
+        aria-expanded={expanded}
+        aria-controls="sidebar"
+        title={expanded ? 'Hide sidebar' : 'Show sidebar'}
+        onClick={toggleSidebar}
+      >
+        {expanded ? <PanelLeftClose size={20} aria-hidden="true" /> : <PanelLeftOpen size={20} aria-hidden="true" />}
+      </button>
+      <aside ref={side} id="sidebar" inert={!expanded} aria-hidden={!expanded}>
+        <div className="flex items-center justify-between"><Brand /></div>
+        <nav aria-label="Main navigation">
+          {groups.map(([group, entries]) => (
+            <div key={group}>
+              <p className="nav-group">{group}</p>
+              {entries.filter(([path]) => profile.role === "admin" || !["users","settings","operations"].includes(path)).map(([path, label, Icon]) => (
+                <NavLink key={path} to={`/app/${path}`} className={({ isActive }) => isActive ? 'active' : ''} onClick={() => { if (mobile) closeMobile(); }}>
+                  <Icon size={19} aria-hidden="true" /><span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-foot">Barangay Abangan Norte<br />Marilao, Bulacan</div>
+      </aside>
+      <div className="workspace" inert={mobile && mobileOpen}>
+        <header>
+          <div className="breadcrumb">{name}</div>
+          <div className="header-right">
+            <span className="connection"><span /> Connected account</span>
+            <div className="relative">
+              <button className="icon-btn" aria-label="Notifications" aria-expanded={menu === 'notifications'} onClick={() => setMenu(menu === 'notifications' ? '' : 'notifications')}><Bell size={20} />{!notifications.error&&Number(notifications.data?.unread_count)>0&&<span className="unread-pill">{notifications.data?.unread_count}</span>}</button>
+              {menu === 'notifications' && <div className="popover" style={{width:"min(360px,85vw)"}}><strong>Notifications</strong><NotificationList state={notifications} owner={profile.id} compact/><button onClick={()=>{setMenu("");navigate("/app/notifications")}}>View all</button></div>}
+            </div>
+            <div className="relative">
+              <button className="profile" aria-expanded={menu === 'profile'} onClick={() => setMenu(menu === 'profile' ? '' : 'profile')}><span className="avatar">{(profile.full_name||profile.role).charAt(0).toUpperCase()}</span><span className="profile-label">{profile.full_name||profile.role}<small>{profile.role==="admin"?"Administrator":"Shelter Staff"}</small></span><ChevronDown size={16} /></button>
+              {menu === 'profile' && <div className="popover"><button disabled={exitBusy} onClick={async () => { setExitBusy(true); try{await onExit()}finally{setExitBusy(false)} }}><LogOut size={16} /> Sign out</button></div>}
+            </div>
+          </div>
+        </header>
+        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet /></main>
+      </div>
+    </div>
+  );
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

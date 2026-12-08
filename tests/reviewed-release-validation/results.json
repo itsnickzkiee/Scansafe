@@ -1,0 +1,133 @@
+{
+  "scope": "Exact release migration with copied deployed functions and synthetic schema, roles and identity helpers",
+  "results": [
+    {
+      "case": "reviewed assignment packet",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      }
+    },
+    {
+      "case": "exact migration rejects stale release after transfer",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": 2,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "exact migration release wins, transfer rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "duplicate reviewed release rejected",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "stale operation rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "authenticated denied SELECT public.release_scansafe_group",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "42501"
+    },
+    {
+      "case": "authenticated denied SELECT public.release_group_assignment",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "42501"
+    },
+    {
+      "case": "anon denied SELECT public.release_scansafe_reviewed",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "42501"
+    },
+    {
+      "case": "authenticated denied SELECT public.release_scansafe_reviewed",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": 1,
+        "active": 1,
+        "status": "assigned",
+        "mismatch": 0,
+        "reserved": 4
+      },
+      "rejection": "42501"
+    },
+    {
+      "case": "authenticated reviewed release preserves original lifecycle",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "room": null,
+        "active": 0,
+        "status": "released",
+        "mismatch": 0,
+        "reserved": 0
+      }
+    }
+  ]
+}

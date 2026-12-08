@@ -1,0 +1,7 @@
+﻿const {test}=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/services/pendingScans.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports});const s=m.exports,stamp='2026-12-05T12:00:00Z';
+test('offline capture is an unverified lookup draft with no attendance payload',()=>{const rows=s.capturePending([],' ABC123 ',stamp);assert.equal(rows[0].code,'ABC123');assert.equal(rows[0].capturedAt,stamp);assert.equal(Object.keys(rows[0]).sort().join(','),'capturedAt,code')});
+test('duplicate capture does not add another record',()=>{const r=s.capturePending([],'ABC123',stamp);assert.equal(s.capturePending(r,' ABC123 ',stamp),r)});
+test('bounded queue rejects invalid codes and overflow without changing existing records',()=>{let r=[];for(let i=0;i<20;i++)r=s.capturePending(r,'code'+i,stamp);assert.throws(()=>s.capturePending(r,'new',stamp));assert.throws(()=>s.capturePending([],'',stamp));assert.throws(()=>s.capturePending([],'a'.repeat(201),stamp));assert.equal(r.length,20)});
+test('remove and mask do not expose the full barcode',()=>{const r=s.capturePending([],'ABC123456',stamp);assert.equal(s.maskPending(r[0].code),'••••3456');assert.equal(s.removePending(r,r[0].code).length,0);assert.equal(s.maskPending('ABC'),'••••')});
+

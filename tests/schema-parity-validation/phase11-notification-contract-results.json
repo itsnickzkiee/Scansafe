@@ -1,0 +1,121 @@
+{
+  "scope": "application schema-only catalog replica with local auth/storage stubs; no cloud services or real data",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "18f81439ce65628236c5b01989259857",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "b0477ae44b2ea19858bb1424a52fcd0f"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "native verified roster from actual approval",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2
+      }
+    },
+    {
+      "case": "push opt-in bound to owner; token never returned",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "enabled": true
+      }
+    },
+    {
+      "case": "push queue respects audience and service-only claim",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "queued": 1
+      }
+    },
+    {
+      "case": "expected owner binding, idempotent enrollment and retired legacy setter",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "revision": 1,
+        "queued": 1
+      }
+    },
+    {
+      "case": "FCM accepted receipt is recorded once; no second claim",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": "provider_accepted"
+      }
+    },
+    {
+      "case": "opt-out cancels pending push jobs and prevents new ones",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "queued": 0,
+        "cancelled": 1
+      }
+    },
+    {
+      "case": "existing consent and SMS claim reused for TextBee batch receipt",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": "provider_queued"
+      }
+    }
+  ]
+}

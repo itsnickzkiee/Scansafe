@@ -1,0 +1,131 @@
+{
+  "scope": "Isolated PostgreSQL with selected deployed functions, synthetic schema and stubbed helpers; not full Supabase integration",
+  "results": [
+    {
+      "case": "duplicate household, first actor 1",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "already has an active accommodation assignment"
+    },
+    {
+      "case": "duplicate household, first actor 2",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "already has an active accommodation assignment"
+    },
+    {
+      "case": "last capacity, first household 1",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "P5501"
+    },
+    {
+      "case": "last capacity, first household 2",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "P5501"
+    },
+    {
+      "case": "auto vs stale reviewed manual",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "40001"
+    },
+    {
+      "case": "reviewed manual vs auto",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 1,
+        "manual": 1,
+        "mismatch": 0,
+        "reserved": 4,
+        "overrides": 1,
+        "duplicates": 0
+      },
+      "rejection": "P5501"
+    },
+    {
+      "case": "deferred occupancy mismatch",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "active": 0,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "23514"
+    },
+    {
+      "case": "fragmented capacity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "active": 0,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "P5501"
+    },
+    {
+      "case": "operation lock closes fixture operation before allocation",
+      "passed": true,
+      "observed_lock_wait": true,
+      "state": {
+        "active": 0,
+        "manual": 0,
+        "mismatch": 0,
+        "reserved": 0,
+        "overrides": 0,
+        "duplicates": 0
+      },
+      "rejection": "P5503"
+    }
+  ]
+}

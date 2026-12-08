@@ -1,0 +1,105 @@
+{
+  "scope": "isolated PostgreSQL; synthetic Storage metadata only, no actual uploads",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "18f81439ce65628236c5b01989259857",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "b0477ae44b2ea19858bb1424a52fcd0f"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "native verified roster from actual approval",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2
+      }
+    },
+    {
+      "case": "real plain text send, recipient validation, idempotent retry and read receipt",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "message_id": 1
+      }
+    },
+    {
+      "case": "uncommitted media hidden; foreign upload denied",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {}
+    },
+    {
+      "case": "sender and recipient see committed attachment; identical retry idempotent",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "message_id": 2
+      }
+    },
+    {
+      "case": "unrelated and anonymous reads denied even with broad permissive policy; immutable upload",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {}
+    },
+    {
+      "case": "existing text thread RPCs retain attachment message",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {}
+    }
+  ]
+}
