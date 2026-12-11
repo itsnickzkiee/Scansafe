@@ -1,0 +1,23 @@
+# Phase 14D.3 - Trusted optimization service candidate
+
+Status: local service boundary and isolated database proof passed. NOT deployed. No production credentials, database changes, network listener, browser integration or public privileged RPC added.
+
+## Request contract
+POST /v1/ilp/arrival, application/json, Authorization: Bearer <user access token>.
+Body accepts exactly barcode, reviewToken, personIds (unique selected physically present members, 1-50). The client cannot supply an actor, destination, solver version, snapshot, capacity or algorithm. Response is a minimal status receipt; callers must refresh the authoritative attendance packet after success or an uncertain outcome. This contract is only for verified first arrivals with no existing reservation. Late arrivals, departures and re-entry retain existing workflows pending the later integration phase.
+
+## Service boundary
+optimizer/arrival_service.py defines a WSGI callable, not a running listener. SupabaseIdentity is an HTTPS Auth /auth/v1/user verification adapter for a fixed canonical project URL and publishable key; no redirects or local JWT claims trusted, and user metadata is ignored. It verifies identity again before committing. No real Auth-server request was made in these tests. The database must independently enforce staff authorization.
+The backend adapter supplies a reconciled single-household snapshot and commits only a validated version/revision/optimal result from the supervised CP-SAT worker. Independent exact single-household objective checking supplements the SQL check; it does not replace ILP. A no-space response is not attendance confirmation. A stale review requires a rescan; uncertain write outcome is never retried automatically. Request size, selected member count and elapsed-time checks are bounded; database/HTTP server infrastructure must supply actual I/O deadlines and admission controls. A nominal 10-second request budget is not a hard network/OS guarantee.
+
+## Evidence
+16/16 service unit tests passed. Identity transport and backend are mocked for these tests; actual ILP is used for normal solver tests. Covered valid and invalid requests, duplicate fields/members, client actor/destination injection, forbidden staff role, stale review, no capacity, tampered solver plan, timeout, changed identity, uncertain commit, invalid receipt and WSGI no-cache response.
+15/15 recorded disposable PostgreSQL schema-parity checks passed (seven baseline/registration checks, five service-specific checks, three retained lifecycle checks). The fixture uses a synthetic identity verifier and a NOLOGIN role with two test-only private wrapper function grants. Direct assignment INSERT and direct private commit were denied to that role, and wrapper execution denied to API roles. The actual supervised ILP worker selected a destination and the database committed two reserved slots and one selected arrival. Invalid token and nonstaff rejected, insufficient capacity wrote no assignment, stale replay did not issue another commit, late arrival/release preserved existing lifecycle. The disposable cluster was stopped and cleaned.
+The fixture wrappers rely on fixture.actor and fixture_owner in the local reconstructed schema. These are deliberately NOT production authorization, not a complete least-privilege audit, and must never be deployed. Existing public GBEAA paths are unchanged.
+
+## Next gate
+Before completing Phase 14D.3 for a deployable staging service: establish a least-privilege real database adapter and trusted actor propagation with real Supabase authentication/session checks, current schema/ACL review and advisors, TLS hosting, request/body timeouts, rate/concurrency limits, secret management, commit-outcome reconciliation, logging redaction and staging verification. Do not use fixture identity, fixture owner or broad service credentials in production. No deployment or production migration is included. Phase 14E can use this contract for isolated interface tests, but live wiring is blocked until this gate is satisfied.
+Official references: https://supabase.com/docs/reference/python/auth-getuser ; https://supabase.com/docs/guides/database/postgres/roles ; https://supabase.com/changelog (HTML available; markdown endpoint inaccessible in this session).
+
+## Reproduce
+Use the dedicated ILP Python environment. Run python tests/ilp-service/test_service.py and python -u tests/schema-parity-validation/phase14d3-ilp-service.py (requires local PostgreSQL 17). The latter creates a disposable loopback cluster and saves phase14d3-ilp-service-results.json. No production configuration or credentials are required.

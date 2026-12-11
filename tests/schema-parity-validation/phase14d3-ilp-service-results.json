@@ -1,0 +1,142 @@
+{
+  "scope": "application schema-only catalog replica with local auth/storage stubs; no cloud services or real data",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "f44ae060e5ab49471eebcfb13e3a8140",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "119a61595a6c16dba7a16b4a2ca7df32"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "actual registration review issues two verified identities",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2,
+        "approved": true
+      }
+    },
+    {
+      "case": "fixture service entrypoint ACLs and direct assignment insert denied",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "checks": 8
+      }
+    },
+    {
+      "case": "service authentication and database staff authorization",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "invalid_token": 401,
+        "nonstaff": 403
+      }
+    },
+    {
+      "case": "service no-space result commits no assignment",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": 409
+      }
+    },
+    {
+      "case": "WSGI service actual supervised ILP and atomic database commit",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": 200,
+        "reserved_slots": 2,
+        "present": 1
+      }
+    },
+    {
+      "case": "service replay requires rescan without another commit",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "status": 409
+      }
+    },
+    {
+      "case": "actual scanner rejects stale attendance review",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "actual release blocks present household members",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "present": 2,
+        "reserved_slots": 2
+      }
+    },
+    {
+      "case": "actual verified household departure and final release preserve visit history",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved_slots": 0,
+        "historical_visits": 2,
+        "consistent": true
+      }
+    }
+  ]
+}
