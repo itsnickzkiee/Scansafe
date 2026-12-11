@@ -1,0 +1,3747 @@
+{
+  "engineVersion": "14B.1",
+  "scope": "synthetic pilot, not field or production latency",
+  "budgetMsPerSolve": 3000,
+  "summary": {
+    "trials": 13,
+    "paired": 13,
+    "batchOptimal": 13,
+    "onlineComplete": 13,
+    "batch": {
+      "arrivals": 317,
+      "households": 110,
+      "accessibleHouseholds": 25,
+      "reservedSlots": 511,
+      "overflowSlots": 104,
+      "medianScenarioSolveMs": 62.0
+    },
+    "online": {
+      "arrivals": 292,
+      "households": 104,
+      "accessibleHouseholds": 21,
+      "reservedSlots": 479,
+      "overflowSlots": 78,
+      "medianScenarioSolveMs": 94.0
+    },
+    "pairedArrivalDemand": 335,
+    "pairedHouseholdDemand": 116,
+    "pairedFreeSlots": 1858
+  },
+  "trials": [
+    {
+      "scenario": "packing",
+      "seed": 1402,
+      "snapshot": {
+        "revision": "packing-1402",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 6,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 6,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 10,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 10,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 47.0,
+        "metrics": {
+          "score": [
+            0,
+            20,
+            4,
+            0,
+            0
+          ],
+          "servedArrivals": 20,
+          "servedHouseholds": 4,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 20,
+          "freeCapacityBefore": 20,
+          "utilizationOfFreeCapacity": 100.0,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 78.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            0,
+            14,
+            3,
+            0,
+            0
+          ],
+          "servedArrivals": 14,
+          "servedHouseholds": 3,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 14,
+          "freeCapacityBefore": 20,
+          "utilizationOfFreeCapacity": 70.0,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 1402,
+      "snapshot": {
+        "revision": "normal-1402",
+        "households": [
+          {
+            "id": "h000",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 6,
+            "arrivals": 6,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 5,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 12,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 8,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 8,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 14,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 125.0,
+        "metrics": {
+          "score": [
+            1,
+            20,
+            8,
+            -14,
+            -4
+          ],
+          "servedArrivals": 20,
+          "servedHouseholds": 8,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 30,
+          "freeCapacityBefore": 35,
+          "utilizationOfFreeCapacity": 85.714,
+          "overflowSlots": 14,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s000"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 109.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            0,
+            14,
+            7,
+            -12,
+            -7
+          ],
+          "servedArrivals": 14,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 24,
+          "freeCapacityBefore": 35,
+          "utilizationOfFreeCapacity": 68.571,
+          "overflowSlots": 12,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s000"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": null
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 1403,
+      "snapshot": {
+        "revision": "normal-1403",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 7,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 4,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 6,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 10,
+            "reserved": 1,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 9,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 13,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 11,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 141.0,
+        "metrics": {
+          "score": [
+            1,
+            24,
+            8,
+            -20,
+            -2
+          ],
+          "servedArrivals": 24,
+          "servedHouseholds": 8,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 36,
+          "freeCapacityBefore": 39,
+          "utilizationOfFreeCapacity": 92.308,
+          "overflowSlots": 20,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s002"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s003"
+          },
+          {
+            "household": "h006",
+            "space": "s000"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 94.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            0,
+            21,
+            7,
+            -13,
+            -9
+          ],
+          "servedArrivals": 21,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 29,
+          "freeCapacityBefore": 39,
+          "utilizationOfFreeCapacity": 74.359,
+          "overflowSlots": 13,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": null
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 1404,
+      "snapshot": {
+        "revision": "normal-1404",
+        "households": [
+          {
+            "id": "h000",
+            "size": 3,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 6,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 7,
+            "arrivals": 6,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 14,
+            "reserved": 0,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 9,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 10,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 12,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 62.0,
+        "metrics": {
+          "score": [
+            3,
+            21,
+            8,
+            -16,
+            0
+          ],
+          "servedArrivals": 21,
+          "servedHouseholds": 8,
+          "accessibleHouseholds": 3,
+          "newReservedSlots": 37,
+          "freeCapacityBefore": 44,
+          "utilizationOfFreeCapacity": 84.091,
+          "overflowSlots": 16,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s003"
+          },
+          {
+            "household": "h007",
+            "space": "s000"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 63.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            2,
+            15,
+            7,
+            -7,
+            -9
+          ],
+          "servedArrivals": 15,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 30,
+          "freeCapacityBefore": 44,
+          "utilizationOfFreeCapacity": 68.182,
+          "overflowSlots": 7,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s000"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "normal",
+      "seed": 1405,
+      "snapshot": {
+        "revision": "normal-1405",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 11,
+            "reserved": 0,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 12,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 9,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 9,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 47.0,
+        "metrics": {
+          "score": [
+            1,
+            15,
+            8,
+            -2,
+            -9
+          ],
+          "servedArrivals": 15,
+          "servedHouseholds": 8,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 25,
+          "freeCapacityBefore": 39,
+          "utilizationOfFreeCapacity": 64.103,
+          "overflowSlots": 2,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s000"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s001"
+          },
+          {
+            "household": "h006",
+            "space": "s000"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 62.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            1,
+            15,
+            8,
+            -2,
+            -9
+          ],
+          "servedArrivals": 15,
+          "servedHouseholds": 8,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 25,
+          "freeCapacityBefore": 39,
+          "utilizationOfFreeCapacity": 64.103,
+          "overflowSlots": 2,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s000"
+          },
+          {
+            "household": "h006",
+            "space": "s000"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "scarce",
+      "seed": 1402,
+      "snapshot": {
+        "revision": "scarce-1402",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 6,
+            "arrivals": 6,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 6,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 5,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 12,
+            "reserved": 1,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 12,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 10,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 14,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 31.0,
+        "metrics": {
+          "score": [
+            2,
+            19,
+            6,
+            -18,
+            0
+          ],
+          "servedArrivals": 19,
+          "servedHouseholds": 6,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 35,
+          "freeCapacityBefore": 40,
+          "utilizationOfFreeCapacity": 87.5,
+          "overflowSlots": 18,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": null
+          },
+          {
+            "household": "h003",
+            "space": "s003"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s001"
+          },
+          {
+            "household": "h006",
+            "space": null
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 47.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            2,
+            17,
+            5,
+            -7,
+            0
+          ],
+          "servedArrivals": 17,
+          "servedHouseholds": 5,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 28,
+          "freeCapacityBefore": 40,
+          "utilizationOfFreeCapacity": 70.0,
+          "overflowSlots": 7,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": null
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s003"
+          },
+          {
+            "household": "h006",
+            "space": null
+          },
+          {
+            "household": "h007",
+            "space": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "scarce",
+      "seed": 1403,
+      "snapshot": {
+        "revision": "scarce-1403",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 7,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 4,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 6,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 10,
+            "reserved": 4,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 9,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 13,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 11,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 31.0,
+        "metrics": {
+          "score": [
+            2,
+            18,
+            6,
+            -16,
+            0
+          ],
+          "servedArrivals": 18,
+          "servedHouseholds": 6,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 26,
+          "freeCapacityBefore": 28,
+          "utilizationOfFreeCapacity": 92.857,
+          "overflowSlots": 16,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s002"
+          },
+          {
+            "household": "h002",
+            "space": "s002"
+          },
+          {
+            "household": "h003",
+            "space": null
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s001"
+          },
+          {
+            "household": "h006",
+            "space": null
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 63.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            2,
+            18,
+            6,
+            -17,
+            0
+          ],
+          "servedArrivals": 18,
+          "servedHouseholds": 6,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 26,
+          "freeCapacityBefore": 28,
+          "utilizationOfFreeCapacity": 92.857,
+          "overflowSlots": 17,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s002"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": null
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": null
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "scarce",
+      "seed": 1404,
+      "snapshot": {
+        "revision": "scarce-1404",
+        "households": [
+          {
+            "id": "h000",
+            "size": 3,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 6,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 7,
+            "arrivals": 6,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 14,
+            "reserved": 1,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 9,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 10,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 12,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 31.0,
+        "metrics": {
+          "score": [
+            4,
+            15,
+            7,
+            -11,
+            0
+          ],
+          "servedArrivals": 15,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 4,
+          "newReservedSlots": 30,
+          "freeCapacityBefore": 37,
+          "utilizationOfFreeCapacity": 81.081,
+          "overflowSlots": 11,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s003"
+          },
+          {
+            "household": "h006",
+            "space": "s001"
+          },
+          {
+            "household": "h007",
+            "space": null
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 94.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            4,
+            15,
+            7,
+            -13,
+            0
+          ],
+          "servedArrivals": 15,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 4,
+          "newReservedSlots": 30,
+          "freeCapacityBefore": 37,
+          "utilizationOfFreeCapacity": 81.081,
+          "overflowSlots": 13,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s003"
+          },
+          {
+            "household": "h007",
+            "space": null
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "scarce",
+      "seed": 1405,
+      "snapshot": {
+        "revision": "scarce-1405",
+        "households": [
+          {
+            "id": "h000",
+            "size": 5,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 7,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 11,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 12,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 9,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 9,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 31.0,
+        "metrics": {
+          "score": [
+            3,
+            12,
+            7,
+            -7,
+            0
+          ],
+          "servedArrivals": 12,
+          "servedHouseholds": 7,
+          "accessibleHouseholds": 3,
+          "newReservedSlots": 24,
+          "freeCapacityBefore": 32,
+          "utilizationOfFreeCapacity": 75.0,
+          "overflowSlots": 7,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": null
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s000"
+          },
+          {
+            "household": "h005",
+            "space": "s000"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s001"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 47.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            2,
+            10,
+            6,
+            -7,
+            0
+          ],
+          "servedArrivals": 10,
+          "servedHouseholds": 6,
+          "accessibleHouseholds": 2,
+          "newReservedSlots": 25,
+          "freeCapacityBefore": 32,
+          "utilizationOfFreeCapacity": 78.125,
+          "overflowSlots": 7,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": null
+          },
+          {
+            "household": "h005",
+            "space": null
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s001"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "layout-scale",
+      "seed": 1402,
+      "snapshot": {
+        "revision": "layout-scale-1402",
+        "households": [
+          {
+            "id": "h000",
+            "size": 8,
+            "arrivals": 8,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 3,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 8,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 6,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 7,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 7,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h008",
+            "size": 5,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h009",
+            "size": 5,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h010",
+            "size": 8,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h011",
+            "size": 3,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 12,
+            "reserved": 8,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 13,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 30,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 20,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s004",
+            "capacity": 20,
+            "reserved": 3,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s005",
+            "capacity": 30,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s006",
+            "capacity": 15,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s007",
+            "capacity": 12,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s008",
+            "capacity": 30,
+            "reserved": 3,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s009",
+            "capacity": 29,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s010",
+            "capacity": 22,
+            "reserved": 8,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s011",
+            "capacity": 17,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s012",
+            "capacity": 25,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s013",
+            "capacity": 17,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s014",
+            "capacity": 30,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s015",
+            "capacity": 14,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s016",
+            "capacity": 25,
+            "reserved": 6,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s017",
+            "capacity": 17,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s018",
+            "capacity": 29,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s019",
+            "capacity": 14,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s020",
+            "capacity": 14,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s021",
+            "capacity": 27,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 297.0,
+        "metrics": {
+          "score": [
+            0,
+            36,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 36,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 69,
+          "freeCapacityBefore": 372,
+          "utilizationOfFreeCapacity": 18.548,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s002"
+          },
+          {
+            "household": "h002",
+            "space": "s002"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s003"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          },
+          {
+            "household": "h008",
+            "space": "s005"
+          },
+          {
+            "household": "h009",
+            "space": "s005"
+          },
+          {
+            "household": "h010",
+            "space": "s005"
+          },
+          {
+            "household": "h011",
+            "space": "s005"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 156.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            0,
+            36,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 36,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 0,
+          "newReservedSlots": 69,
+          "freeCapacityBefore": 372,
+          "utilizationOfFreeCapacity": 18.548,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s002"
+          },
+          {
+            "household": "h002",
+            "space": "s002"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s003"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          },
+          {
+            "household": "h008",
+            "space": "s005"
+          },
+          {
+            "household": "h009",
+            "space": "s005"
+          },
+          {
+            "household": "h010",
+            "space": "s005"
+          },
+          {
+            "household": "h011",
+            "space": "s005"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "layout-scale",
+      "seed": 1403,
+      "snapshot": {
+        "revision": "layout-scale-1403",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 4,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 5,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 4,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 8,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 8,
+            "arrivals": 8,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h008",
+            "size": 3,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h009",
+            "size": 7,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h010",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h011",
+            "size": 7,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 22,
+            "reserved": 7,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 16,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 24,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 21,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s004",
+            "capacity": 21,
+            "reserved": 4,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s005",
+            "capacity": 24,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s006",
+            "capacity": 16,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s007",
+            "capacity": 29,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s008",
+            "capacity": 28,
+            "reserved": 0,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s009",
+            "capacity": 28,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s010",
+            "capacity": 22,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s011",
+            "capacity": 29,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s012",
+            "capacity": 20,
+            "reserved": 4,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s013",
+            "capacity": 12,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s014",
+            "capacity": 29,
+            "reserved": 8,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s015",
+            "capacity": 29,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s016",
+            "capacity": 18,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s017",
+            "capacity": 26,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s018",
+            "capacity": 12,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s019",
+            "capacity": 15,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s020",
+            "capacity": 14,
+            "reserved": 6,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s021",
+            "capacity": 18,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 266.0,
+        "metrics": {
+          "score": [
+            4,
+            43,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 43,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 4,
+          "newReservedSlots": 58,
+          "freeCapacityBefore": 382,
+          "utilizationOfFreeCapacity": 15.183,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s004"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          },
+          {
+            "household": "h008",
+            "space": "s002"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s000"
+          },
+          {
+            "household": "h011",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 125.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            4,
+            43,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 43,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 4,
+          "newReservedSlots": 58,
+          "freeCapacityBefore": 382,
+          "utilizationOfFreeCapacity": 15.183,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s000"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s000"
+          },
+          {
+            "household": "h003",
+            "space": "s001"
+          },
+          {
+            "household": "h004",
+            "space": "s002"
+          },
+          {
+            "household": "h005",
+            "space": "s004"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          },
+          {
+            "household": "h008",
+            "space": "s002"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s000"
+          },
+          {
+            "household": "h011",
+            "space": "s003"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "layout-scale",
+      "seed": 1404,
+      "snapshot": {
+        "revision": "layout-scale-1404",
+        "households": [
+          {
+            "id": "h000",
+            "size": 4,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 6,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 8,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 5,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 5,
+            "arrivals": 4,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 4,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h008",
+            "size": 8,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h009",
+            "size": 3,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h010",
+            "size": 2,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h011",
+            "size": 2,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 15,
+            "reserved": 2,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 15,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 26,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 16,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s004",
+            "capacity": 17,
+            "reserved": 6,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s005",
+            "capacity": 13,
+            "reserved": 7,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s006",
+            "capacity": 15,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s007",
+            "capacity": 21,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s008",
+            "capacity": 25,
+            "reserved": 7,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s009",
+            "capacity": 14,
+            "reserved": 6,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s010",
+            "capacity": 19,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s011",
+            "capacity": 28,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s012",
+            "capacity": 14,
+            "reserved": 3,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s013",
+            "capacity": 26,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s014",
+            "capacity": 22,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s015",
+            "capacity": 16,
+            "reserved": 2,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s016",
+            "capacity": 13,
+            "reserved": 7,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s017",
+            "capacity": 28,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s018",
+            "capacity": 30,
+            "reserved": 8,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s019",
+            "capacity": 29,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s020",
+            "capacity": 19,
+            "reserved": 5,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s021",
+            "capacity": 21,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 297.0,
+        "metrics": {
+          "score": [
+            1,
+            36,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 36,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 52,
+          "freeCapacityBefore": 359,
+          "utilizationOfFreeCapacity": 14.485,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s002"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s000"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          },
+          {
+            "household": "h008",
+            "space": "s003"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s001"
+          },
+          {
+            "household": "h011",
+            "space": "s003"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 187.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            1,
+            36,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 36,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 1,
+          "newReservedSlots": 52,
+          "freeCapacityBefore": 359,
+          "utilizationOfFreeCapacity": 14.485,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s001"
+          },
+          {
+            "household": "h002",
+            "space": "s002"
+          },
+          {
+            "household": "h003",
+            "space": "s002"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s002"
+          },
+          {
+            "household": "h006",
+            "space": "s000"
+          },
+          {
+            "household": "h007",
+            "space": "s002"
+          },
+          {
+            "household": "h008",
+            "space": "s003"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s001"
+          },
+          {
+            "household": "h011",
+            "space": "s003"
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "layout-scale",
+      "seed": 1405,
+      "snapshot": {
+        "revision": "layout-scale-1405",
+        "households": [
+          {
+            "id": "h000",
+            "size": 7,
+            "arrivals": 6,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h001",
+            "size": 3,
+            "arrivals": 3,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h002",
+            "size": 3,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h003",
+            "size": 7,
+            "arrivals": 2,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h004",
+            "size": 5,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h005",
+            "size": 6,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h006",
+            "size": 6,
+            "arrivals": 1,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h007",
+            "size": 8,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h008",
+            "size": 6,
+            "arrivals": 4,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h009",
+            "size": 6,
+            "arrivals": 2,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h010",
+            "size": 6,
+            "arrivals": 5,
+            "accessible": false,
+            "eligible": true,
+            "reserved": 0
+          },
+          {
+            "id": "h011",
+            "size": 6,
+            "arrivals": 5,
+            "accessible": true,
+            "eligible": true,
+            "reserved": 0
+          }
+        ],
+        "spaces": [
+          {
+            "id": "s000",
+            "capacity": 25,
+            "reserved": 3,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s001",
+            "capacity": 28,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s002",
+            "capacity": 16,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s003",
+            "capacity": 19,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s004",
+            "capacity": 25,
+            "reserved": 4,
+            "accessible": true,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s005",
+            "capacity": 29,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s006",
+            "capacity": 25,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": false,
+            "active": true
+          },
+          {
+            "id": "s007",
+            "capacity": 25,
+            "reserved": 4,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s008",
+            "capacity": 22,
+            "reserved": 4,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s009",
+            "capacity": 14,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s010",
+            "capacity": 16,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s011",
+            "capacity": 15,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s012",
+            "capacity": 18,
+            "reserved": 0,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s013",
+            "capacity": 29,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s014",
+            "capacity": 24,
+            "reserved": 1,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s015",
+            "capacity": 13,
+            "reserved": 8,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s016",
+            "capacity": 30,
+            "reserved": 0,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s017",
+            "capacity": 29,
+            "reserved": 3,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s018",
+            "capacity": 26,
+            "reserved": 5,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s019",
+            "capacity": 26,
+            "reserved": 8,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s020",
+            "capacity": 27,
+            "reserved": 8,
+            "accessible": true,
+            "overflow": true,
+            "active": true
+          },
+          {
+            "id": "s021",
+            "capacity": 16,
+            "reserved": 0,
+            "accessible": false,
+            "overflow": true,
+            "active": true
+          }
+        ]
+      },
+      "batch": {
+        "status": "OPTIMAL",
+        "solveMs": 297.0,
+        "metrics": {
+          "score": [
+            3,
+            38,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 38,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 3,
+          "newReservedSlots": 69,
+          "freeCapacityBefore": 431,
+          "utilizationOfFreeCapacity": 16.009,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s000"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s001"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          },
+          {
+            "household": "h008",
+            "space": "s002"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s005"
+          },
+          {
+            "household": "h011",
+            "space": "s000"
+          }
+        ]
+      },
+      "online": {
+        "status": "OPTIMAL_PER_REQUEST",
+        "solveMs": 156.0,
+        "statuses": [
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL",
+          "OPTIMAL"
+        ],
+        "metrics": {
+          "score": [
+            3,
+            38,
+            12,
+            0,
+            0
+          ],
+          "servedArrivals": 38,
+          "servedHouseholds": 12,
+          "accessibleHouseholds": 3,
+          "newReservedSlots": 69,
+          "freeCapacityBefore": 431,
+          "utilizationOfFreeCapacity": 16.009,
+          "overflowSlots": 0,
+          "eligibleCapacityViolations": 0
+        },
+        "placements": [
+          {
+            "household": "h000",
+            "space": "s001"
+          },
+          {
+            "household": "h001",
+            "space": "s000"
+          },
+          {
+            "household": "h002",
+            "space": "s001"
+          },
+          {
+            "household": "h003",
+            "space": "s000"
+          },
+          {
+            "household": "h004",
+            "space": "s001"
+          },
+          {
+            "household": "h005",
+            "space": "s001"
+          },
+          {
+            "household": "h006",
+            "space": "s002"
+          },
+          {
+            "household": "h007",
+            "space": "s003"
+          },
+          {
+            "household": "h008",
+            "space": "s002"
+          },
+          {
+            "household": "h009",
+            "space": "s003"
+          },
+          {
+            "household": "h010",
+            "space": "s005"
+          },
+          {
+            "household": "h011",
+            "space": "s000"
+          }
+        ]
+      }
+    }
+  ]
+}
