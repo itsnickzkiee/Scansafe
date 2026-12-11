@@ -1,0 +1,159 @@
+{
+  "scope": "application schema-only catalog replica with local auth/storage stubs; no cloud services or real data",
+  "results": [
+    {
+      "case": "application schema object-count parity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "views": 1,
+        "tables": 55,
+        "policies": 47,
+        "triggers": 35,
+        "base_hash": "f44ae060e5ab49471eebcfb13e3a8140",
+        "functions": 274,
+        "sequences": 40,
+        "rls_tables": 55,
+        "constraints": 290,
+        "recommendation_hash": "119a61595a6c16dba7a16b4a2ca7df32"
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 1",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": true
+      }
+    },
+    {
+      "case": "deployed staff authorization actor 2",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "staff": false
+      }
+    },
+    {
+      "case": "deployed empty reservation reconciliation RPC",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "consistent": true,
+        "reserved_slots": 0
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies anon nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "deployed reservation RPC denies authenticated nonstaff fixture",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "actual registration review issues two verified identities",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "verified_members": 2,
+        "approved": true
+      }
+    },
+    {
+      "case": "private optimizer snapshot denied to all API roles",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "denied": 4
+      }
+    },
+    {
+      "case": "trusted invoker still requires staff identity",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "42501"
+      }
+    },
+    {
+      "case": "actual ILP solves minimal authoritative snapshot",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved_demand": 2,
+        "actual_arrivals": 1,
+        "space": 1
+      }
+    },
+    {
+      "case": "tampered destination rejected",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "22023"
+      }
+    },
+    {
+      "case": "changed capacity invalidates optimizer revision",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "atomic ILP reservation and actual first member arrival",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "present": 1,
+        "reserved_slots": 2,
+        "consistent": true
+      }
+    },
+    {
+      "case": "duplicate ILP commit blocked",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "actual scanner rejects stale attendance review",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "sqlstate": "40001"
+      }
+    },
+    {
+      "case": "actual release blocks present household members",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "present": 2,
+        "reserved_slots": 2
+      }
+    },
+    {
+      "case": "actual verified household departure and final release preserve visit history",
+      "passed": true,
+      "observed_lock_wait": false,
+      "state": {
+        "reserved_slots": 0,
+        "historical_visits": 2,
+        "consistent": true
+      }
+    }
+  ]
+}
