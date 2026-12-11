@@ -5,7 +5,7 @@ import sys
 import time
 from ortools.sat.python import cp_model
 
-VERSION = "14B.1"
+VERSION = "14C.2"
 MAX_HOUSEHOLDS = 200
 MAX_SPACES = 100
 MAX_CAPACITY = 100000
@@ -63,45 +63,65 @@ def solve(snapshot, time_limit_ms=3000):
         return result("INVALID_INPUT",reason=str(exc))
     deadline = started + time_limit_ms/1000
     model = cp_model.CpModel()
-    x = {}
+    rows = [[] for _ in h]
+    columns = [[] for _ in s]
     u = [model.new_bool_var(f"u{i}") for i in range(len(h))]
     for i,a in enumerate(h):
+        if time.monotonic() >= deadline:
+            return result("UNKNOWN",completedStages=0,reason="Time budget exhausted during model construction")
+        allowed = set(a["allowedSpaces"]) if "allowedSpaces" in a else None
         for j,b in enumerate(s):
-            if b["active"] and b["capacity"]-b["reserved"] >= a["size"] and (not a["accessible"] or b["accessible"]) and ("allowedSpaces" not in a or b["id"] in a["allowedSpaces"]):
-                x[i,j] = model.new_bool_var(f"x{i}_{j}")
-        model.add(sum(v for (k,j),v in x.items() if k==i)+u[i]==1)
+            if b["active"] and b["capacity"]-b["reserved"] >= a["size"] and (not a["accessible"] or b["accessible"]) and (allowed is None or b["id"] in allowed):
+                v = model.new_bool_var(f"x{i}_{j}")
+                rows[i].append((j,v))
+                columns[j].append((i,v))
+        model.add(sum(v for j,v in rows[i])+u[i]==1)
     for j,b in enumerate(s):
-        model.add(sum(h[i]["size"]*v for (i,k),v in x.items() if k==j)<=b["capacity"]-b["reserved"])
+        if time.monotonic() >= deadline:
+            return result("UNKNOWN",completedStages=0,reason="Time budget exhausted during model construction")
+        model.add(sum(h[i]["size"]*v for i,v in columns[j])<=b["capacity"]-b["reserved"])
     objectives = [
         sum(int(a["accessible"])*(1-u[i]) for i,a in enumerate(h)),
         sum(a["arrivals"]*(1-u[i]) for i,a in enumerate(h)),
         sum(1-v for v in u),
-        -sum(h[i]["size"]*int(s[j]["overflow"])*v for (i,j),v in x.items()),
-        -sum(h[i]["size"]*int(not h[i]["accessible"] and s[j]["accessible"])*v for (i,j),v in x.items()),
+        -sum(h[i]["size"]*int(s[j]["overflow"])*v for i,row in enumerate(rows) for j,v in row),
+        -sum(h[i]["size"]*int(not h[i]["accessible"] and s[j]["accessible"])*v for i,row in enumerate(rows) for j,v in row),
     ]
-    # Exact tie break: minimize each household's rank in queue order, unassigned last.
-    ties = [-(sum(j*v for (k,j),v in x.items() if k==i)+len(s)*u[i]) for i in range(len(h))]
+    upper = [sum(int(a["accessible"]) for a in h),sum(a["arrivals"] for a in h),len(h),0,0]
+    # Preserve the original exact queue and stable space-ID tie break.
+    ties=[-(sum(j*v for j,v in row)+len(s)*u[i]) for i,row in enumerate(rows)]
+    stages=objectives+ties
+    bounds=upper+[0]*len(ties)
     solver=cp_model.CpSolver()
     solver.parameters.num_search_workers=1
     solver.parameters.random_seed=0
     values=[]
-    # Skip literal constant objectives, then do one feasibility solve if all constant.
-    stages=objectives+ties
     solved=False
+    calls=0
+
     for stage,expr in enumerate(stages):
+        remaining=deadline-time.monotonic()
+        if remaining<=0:
+            return result("UNKNOWN",completedStages=stage,solverCalls=calls,reason="Time budget exhausted")
         if type(expr) is int:
             values.append(expr)
             continue
-        remaining=deadline-time.monotonic()
-        if remaining<=0:
-            return result("UNKNOWN",completedStages=stage,reason="Time budget exhausted")
-        model.maximize(expr)
-        solver.parameters.max_time_in_seconds=remaining
-        status=solver.solve(model)
-        if status!=cp_model.OPTIMAL:
-            return result(solver.status_name(status),completedStages=stage,reason="Full lexicographic optimum not proven")
-        solved=True
-        value=solver.value(expr)
+        # An incumbent that attains a valid universal upper bound is already
+        # optimal for this stage. Fix it without restarting the solver.
+        if solved and solver.value(expr)==bounds[stage]:
+            value=bounds[stage]
+        else:
+            remaining=deadline-time.monotonic()
+            if remaining<=0:
+                return result("UNKNOWN",completedStages=stage,solverCalls=calls,reason="Time budget exhausted")
+            model.maximize(expr)
+            solver.parameters.max_time_in_seconds=remaining
+            calls+=1
+            status=solver.solve(model)
+            if status!=cp_model.OPTIMAL:
+                return result(solver.status_name(status),completedStages=stage,solverCalls=calls,reason="Full lexicographic optimum not proven")
+            solved=True
+            value=solver.value(expr)
         values.append(value)
         model.add(expr==value)
     if not solved:
@@ -109,13 +129,13 @@ def solve(snapshot, time_limit_ms=3000):
         if remaining<=0:
             return result("UNKNOWN",reason="Time budget exhausted")
         solver.parameters.max_time_in_seconds=remaining
+        calls+=1
         status=solver.solve(model)
         if status!=cp_model.OPTIMAL:
-            return result(solver.status_name(status),reason="No proven optimum")
-    # Use solution from final solved stage. Added equality only fixes its own proven objective.
+            return result(solver.status_name(status),solverCalls=calls,reason="No proven optimum")
     placements=[]
     for i,a in enumerate(h):
-        chosen=next((s[j]["id"] for (k,j),v in x.items() if k==i and solver.value(v)),None)
+        chosen=next((s[j]["id"] for j,v in rows[i] if solver.value(v)),None)
         placements.append({"household":a["id"],"space":chosen})
     # Independent postcondition check: all constraints and reported metrics.
     by_id={b["id"]:b for b in s}
@@ -142,7 +162,7 @@ def solve(snapshot, time_limit_ms=3000):
     if time.monotonic()>deadline:
         return result("UNKNOWN",reason="Time budget exhausted before final validation")
     return result("OPTIMAL",score=score,placements=placements,unassigned=unassigned,
-                  reservedAfter=used,completedStages=len(stages))
+                  reservedAfter=used,completedStages=len(stages),solverCalls=calls)
 
 def main():
     try:
