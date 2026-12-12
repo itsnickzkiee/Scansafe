@@ -1,0 +1,11 @@
+# Phase 14H.4.5 — combined release preflight, 2026-12-12
+
+Read-only inspection of the existing production and staging projects. No new database, fixture, schema mutation, credential change or live transaction. No local PostgreSQL cluster started.
+
+Both have one active operation and zero capacity ledger mismatches; production has two active whole rows and staging zero. Neither has native split schema or active split rows. Production service role remains NOLOGIN, no superuser or BYPASSRLS. Staging service role has LOGIN, no superuser or BYPASSRLS. The Vercel production environment metadata exposes only SCANSAFE_ILP_PRODUCTION_PUBLISHABLE_KEY among ILP keys; no DB password, CA, pooler host or activation flags. Deployment readiness was not established in this check.
+
+Comparison of selected existing SQL functions: initial catalog fingerprints matched 13 and differed in six shared definitions; after exact line-ending/trailing whitespace normalization, five of those six are equivalent, so 18 of 19 shared functions match. The substantive mismatch is public.scansafe_ops_manual_base(bigint,text): production has the existing writer, staging deliberately raises P5504 from the earlier retirement candidate. Two production-only bridge signatures are expected due to separate stage service entrypoints. Do not copy the staging retirement candidate to production: reviewed manual assignment still depends on that base. Need a non-retired, reviewed replacement in the combined validation target.
+
+New phase14h-release-preflight.sql checks the actual readiness gates without returning credentials or resident details. The candidate advisory, reservation bridge, mixed guard and lifecycle overlay remain uninstalled. Do not execute the overlay independently or use production as a fixture. Positive authenticated arrival and reservation-only SQL transactions and split lifecycle/concurrency tests remain unverified.
+
+The release is blocked on restricted production credential configuration through authorized account controls, and an isolated combined schema validation on the existing staging project with the manual dependency preserved. No activation or legacy retirement until both pass. Repeated additional source-only subphases cannot resolve these gates.
