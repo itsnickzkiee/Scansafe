@@ -3,7 +3,7 @@ const BASE="https://qclklacqlsoemzrxbryc.supabase.co";
 const KEY=__STAGING_PUBLISHABLE_KEY__;
 const RESIDENT="ilp-test-resident@example.com", STAFF="ilp-test-staff@example.com";
 const $=id=>document.getElementById(id);
-let session=null, review=null, imageUrl=null, busy=false, checked=false, arrival=null, completed=false;
+let session=null, review=null, imageUrl=null, busy=false, checked=false, arrival=null, completed=false, lifecycle=null;
 function say(message){$("status").textContent=message;}
 function render(){
   const active=!!session, staff=active&&session.email===STAFF;
@@ -24,6 +24,7 @@ function render(){
   $("loadReview").disabled=busy||!staff;
   $("reviewed").disabled=busy||!staff||!review||!checked;
   $("approve").disabled=busy||!staff||!review||!checked||!$("reviewed").checked;
+  renderLifecycle(staff);
 }
 async function request(path,options={},authenticated=true){
   const headers={apikey:KEY,...options.headers};
@@ -50,7 +51,7 @@ $("login").addEventListener("submit",e=>{e.preventDefault();action(async()=>{
   session={email,id:data.user.id,token:data.access_token};
   say(email===RESIDENT?"Signed in. Generate and upload the fictional fixture.":"Signed in. Load the fictional registration.");
 })});
-$("logout").addEventListener("click",()=>action(async()=>{try{await request("/auth/v1/logout?scope=local",{method:"POST"})}finally{session=null;clearReview();clearArrival();$("password").value="";say("Signed out. Choose the next staging account.");}}));
+$("logout").addEventListener("click",()=>action(async()=>{try{await request("/auth/v1/logout?scope=local",{method:"POST"})}finally{session=null;clearReview();clearArrival();clearLifecycle();$("password").value="";say("Signed out. Choose the next staging account.");}}));
 $("upload").addEventListener("click",()=>action(async()=>{
   if(session?.email!==RESIDENT)throw Error("Resident fixture required");
   const c=document.createElement("canvas");c.width=900;c.height=500;
@@ -86,7 +87,7 @@ $("approve").addEventListener("click",()=>action(async()=>{
   clearReview();if(p.approved!==true||p.barcode_issued!==true)throw Error("Approval not confirmed");
   say("PASS: Test registration approved and barcode issued. Tell ChatGPT that the approval passed. Do not repeat approval.");
 }));
-window.addEventListener("pagehide",()=>{session=null;clearReview();clearArrival()});
+window.addEventListener("pagehide",()=>{session=null;clearReview();clearArrival();clearLifecycle()});
 render();
 function selected(){return Array.from($("arrivalMembers").querySelectorAll("input:checked")).map(n=>n.value);}
 function clearArrival(){arrival=null;$("arrivalReviewed").checked=false;$("arrivalMembers").replaceChildren();$("arrivalDetails").textContent="";}
@@ -131,4 +132,70 @@ $("confirmArrival").addEventListener("click",()=>action(async()=>{
  if(fresh.viewer_id!==session.id||fresh.group_id!==saved.group||fresh.operation_id!==saved.operation||fresh.reserved_capacity!==5||String(fresh.space_id)!==String(d.spaceId)||!Array.isArray(fresh.members)||fresh.members.length!==5||fresh.members.some(m=>(m.arrived_at!=null)!==people.includes(m.person_id)))throw Error("Receipt received but refreshed state not confirmed; do not retry");
  clearArrival();
  say("PASS: Actual authenticated ILP transaction confirmed. 5 reserved slots, 3 recorded arrivals, 2 not yet arrived. Do not repeat. Tell ChatGPT the result.");
+}));
+const lifecycleBarcode="668539988404";
+function clearLifecycle(){
+ lifecycle=null;$("lifecycleDetails").textContent="";$("lifecycleReason").value="";$("lifecycleConfirmed").checked=false;
+}
+function renderLifecycle(staff){
+ $("lifecyclePanel").hidden=!staff;
+ const enabled=staff&&!busy;
+ const reviewed=enabled&&!!lifecycle&&$("lifecycleConfirmed").checked;
+ $("loadLifecycle").disabled=!enabled;
+ $("lifecycleReason").disabled=!enabled||!lifecycle;
+ $("lifecycleConfirmed").disabled=!enabled||!lifecycle;
+ $("departAll").disabled=!reviewed||lifecycle?.step!=="depart"||!$("lifecycleReason").value.trim();
+ $("releaseReviewed").disabled=!reviewed||lifecycle?.step!=="release"||!$("lifecycleReason").value.trim();
+ $("readmitReviewed").disabled=!reviewed||lifecycle?.step!=="readmit";
+}
+function lifecyclePacket(d){
+ if(session?.email!==STAFF||d?.viewer_id!==session.id||d.valid!==true||d.group_id!==1||d.group_size!==5||!Number.isSafeInteger(d.operation_id)||!/^[a-f0-9]{32}$/.test(d.review_token??""))throw Error("Verified staging household required.");
+ return d;
+}
+async function loadLifecycleStatus(){
+ clearLifecycle();
+ const d=lifecyclePacket(await rpc("lookup_scansafe_household_attendance",{p_barcode_value:lifecycleBarcode}));
+ if(d.mode==="blocked"&&d.cooldown_until&&d.readmission_ready===false){
+  $("lifecycleDetails").textContent="Released. Readmission cooldown until "+new Date(d.cooldown_until).toLocaleString()+".";
+  return;
+ }
+ if(d.mode==="blocked"&&d.readmission_ready===true){lifecycle={step:"readmit",packet:d};$("lifecycleDetails").textContent="Verified readmission eligible; no arrival or reservation will be inferred.";return;}
+ if(d.mode!=="members"||!Array.isArray(d.members)||d.members.length!==5||new Set(d.members.map(m=>m.person_id)).size!==5||d.members.some(m=>!/^[0-9a-f-]{36}$/i.test(m.person_id)))throw Error("Unexpected household state. Request database verification.");
+ const present=d.members.filter(m=>m.arrived_at!=null&&m.departed_at==null);
+ const departed=d.members.filter(m=>m.arrived_at!=null&&m.departed_at!=null);
+ if(d.reserved_capacity===5&&present.length===5){lifecycle={step:"depart",packet:d,people:present.map(m=>m.person_id)};$("lifecycleDetails").textContent="Five present; five reserved. Review all five departures.";}
+ else if(d.reserved_capacity===5&&departed.length===5){
+  const r=await rpc("get_scansafe_release_review",{p_group_id:d.group_id});
+  if(r.viewer_id!==session.id||r.group_id!==d.group_id||r.operation_id!==d.operation_id||r.space_id!==d.space_id||r.reserved_slots!==5||!Number.isSafeInteger(r.assignment_id))throw Error("Release review mismatch.");
+  lifecycle={step:"release",packet:d,review:r};$("lifecycleDetails").textContent="All five departed; five slots still reserved. Review release to restore capacity.";
+ }else if(d.reserved_capacity===0&&present.length===0){$("lifecycleDetails").textContent="No active reservation. Await authenticated reservation-only validation.";}
+ else throw Error("Unexpected lifecycle state. Request database verification.");
+}
+$("loadLifecycle").addEventListener("click",()=>action(async()=>{if(session?.email!==STAFF)throw Error("Staff fixture required");completed=true;clearArrival();await loadLifecycleStatus();say("Lifecycle status loaded. Review the available action.");}));
+$("lifecycleReason").addEventListener("input",render);
+$("lifecycleConfirmed").addEventListener("change",render);
+$("departAll").addEventListener("click",()=>action(async()=>{
+ if(session?.email!==STAFF||lifecycle?.step!=="depart"||!$("lifecycleConfirmed").checked||!$("lifecycleReason").value.trim())throw Error("Review required.");
+ const s=lifecycle,reason=$("lifecycleReason").value.trim();clearLifecycle();
+ const d=await rpc("record_scansafe_household_attendance",{p_barcode_value:lifecycleBarcode,p_review_token:s.packet.review_token,p_person_ids:s.people,p_action:"departure",p_reason:reason});
+ if(d.confirmed!==true||d.recorded_count!==5||d.action!=="departure"||d.reserved_capacity!==5)throw Error("Departure receipt not confirmed. Do not retry; reload status.");
+ await loadLifecycleStatus();
+ if(lifecycle?.step!=="release")throw Error("Departure state not confirmed. Request verification.");
+ say("PASS: Five departures recorded; five slots remain reserved. Ask for database verification before release.");
+}));
+$("releaseReviewed").addEventListener("click",()=>action(async()=>{
+ if(session?.email!==STAFF||lifecycle?.step!=="release"||!$("lifecycleConfirmed").checked||!$("lifecycleReason").value.trim())throw Error("Review required.");
+ const s=lifecycle,reason=$("lifecycleReason").value.trim();clearLifecycle();
+ const d=await rpc("release_scansafe_reviewed",{p_group_id:s.review.group_id,p_expected_assignment:s.review.assignment_id,p_expected_operation:s.review.operation_id,p_reason:reason});
+ if(d.released!==true||d.viewer_id!==session.id||d.group_id!==s.review.group_id||d.assignment_id!==s.review.assignment_id||d.operation_id!==s.review.operation_id)throw Error("Release receipt not confirmed. Do not retry; reload status.");
+ await loadLifecycleStatus();
+ say("PASS: Reviewed release receipt confirmed. Ask for database capacity verification. Readmission cooldown applies.");
+}));
+$("readmitReviewed").addEventListener("click",()=>action(async()=>{
+ if(session?.email!==STAFF||lifecycle?.step!=="readmit"||!$("lifecycleConfirmed").checked)throw Error("Eligible reviewed readmission required.");
+ const s=lifecycle;clearLifecycle();
+ const d=lifecyclePacket(await rpc("readmit_scansafe_verified_household",{p_barcode_value:lifecycleBarcode,p_review_token:s.packet.review_token}));
+ if(d.readmission_confirmed!==true||d.reserved_capacity!==0||d.mode!=="members")throw Error("Readmission receipt not confirmed. Do not retry; reload status.");
+ await loadLifecycleStatus();
+ say("PASS: Verified readmission confirmed without an arrival or reservation. Ask for database verification.");
 }));
