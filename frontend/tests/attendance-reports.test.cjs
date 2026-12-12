@@ -1,4 +1,4 @@
-﻿const {test}=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {test}=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const uid='fixture-staff',capacity={viewer_id:uid,operation_id:1,reserved_capacity:5,confirmed_present:2,unknown_reserved_slots:2,spaces:[{space_id:1,space_name:'Fixture area',space_code:'A1',capacity:10,reserved_capacity:5,confirmed_present:2,unknown_reserved_slots:2,reservation_mismatch:false}]};
 const packet={viewer_id:uid,date_start:'2026-12-01',date_end:'2026-12-05',timezone:'Asia/Manila',arrival_events:3,departure_events:1,distinct_arrived_people:2,days:[{event_day:'2026-12-01',arrivals:2,departures:1},{event_day:'2026-12-03',arrivals:1,departures:0}],current_capacity:capacity};
 function harness(reply){const calls=[];const sb={auth:{getSession:async()=>({data:{session:{user:{id:uid}}},error:null})},rpc:async(n,a)=>{calls.push([n,a]);return {data:reply,error:null}}};const m={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/services/reports.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:m,exports:m.exports,require:()=>({backend:()=>sb})});return {s:m.exports,calls}}
@@ -8,3 +8,12 @@ test('stale dates, wrong owner and inconsistent counts fail closed',async()=>{fo
 test('export log records chosen dates rather than invented seven-day interval',async()=>{const {s,calls}=harness(17);await s.logExportFilters('Attendance Analytics','csv','2026-12-01','2026-12-05','',false);assert.equal(calls[0][0],'log_scansafe_report_export_v2');assert.equal(calls[0][1].p_start,'2026-12-01');assert.equal(calls[0][1].p_end,'2026-12-05');assert.equal(calls[0][1].p_shelter,null)});
 test('snapshot export has no fabricated historical date range',async()=>{const {s,calls}=harness(18);await s.logExportFilters('Shelter Analytics','pdf','','','Fixture shelter',true);assert.equal(calls[0][1].p_start,null);assert.equal(calls[0][1].p_end,null);assert.equal(calls[0][1].p_snapshot,true);await assert.rejects(s.logExportFilters('Shelter Analytics','pdf','2026-12-01','','',true));assert.equal(calls.length,1)});
 
+
+test('reconciled mixed report cannot overcount confirmed and unknown presence',async()=>{
+ const bad={...capacity,confirmed_present:4,spaces:[{...capacity.spaces[0],confirmed_present:4}]};
+ await assert.rejects(harness({...packet,current_capacity:bad}).s.readAttendanceReport('2026-12-01','2026-12-05'),/not be confirmed/);
+});
+test('report rejects duplicate room rows even when totals agree',async()=>{
+ const bad={...capacity,reserved_capacity:10,confirmed_present:4,unknown_reserved_slots:4,spaces:[capacity.spaces[0],capacity.spaces[0]]};
+ await assert.rejects(harness({...packet,current_capacity:bad}).s.readAttendanceReport('2026-12-01','2026-12-05'),/not be confirmed/);
+});

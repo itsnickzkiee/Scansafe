@@ -9,7 +9,7 @@ const count=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const id=(n:unknown)=>count(n)&&Number(n)>0;
 async function viewer(){const {data,error}=await backend().auth.getSession();if(error||!data.session?.user.id)throw Error('Sign in again.');return data.session.user.id;}
 function packet(d:ManagedPacket,uid:string):ManagedPacket{
- if(!d||d.viewer_id!==uid||![d.reservation_id,d.group_id,d.operation_id,d.revision].every(id)||!['split','reunified'].includes(d.status)||!id(d.reserved_slots)||!Array.isArray(d.members)||d.members.length!==d.reserved_slots||d.members.some(m=>!m||!uuid.test(m.person_id)||!id(m.space_id)||typeof m.space_name!=='string'||typeof m.present!=='boolean')||new Set(d.members.map(m=>m.person_id)).size!==d.members.length)throw Error('Managed reservation response could not be confirmed.');
+ if(!d||d.viewer_id!==uid||![d.reservation_id,d.group_id,d.operation_id,d.revision].every(id)||!['split','reunified'].includes(d.status)||!id(d.reserved_slots)||!Array.isArray(d.members)||d.members.length!==d.reserved_slots||d.members.some(m=>!m||!uuid.test(m.person_id)||!id(m.space_id)||typeof m.space_name!=='string'||typeof m.present!=='boolean'||typeof m.arrived_before!=='boolean'||(m.present&&!m.arrived_before))||new Set(d.members.map(m=>m.person_id)).size!==d.members.length)throw Error('Managed reservation response could not be confirmed.');
  const rooms=new Set(d.members.map(m=>m.space_id)).size;
  if(d.status==='split'?rooms<2:rooms!==1)throw Error('Reservation mode does not match member placements.');
  return d;
@@ -29,10 +29,10 @@ export async function lookupManagedBarcode(raw:string){
 }
 export async function recordManagedAttendance(code:string,review:ManagedPacket,people:string[],action:'arrival'|'departure'|'reentry',reason=''){
  packet(review,review.viewer_id);
- if(!code.trim()||!['arrival','departure','reentry'].includes(action)||!people.length||new Set(people).size!==people.length||people.some(person=>!review.members.some(m=>m.person_id===person&&(action==='departure'?m.present:!m.present)))||(action==='departure'&&(!reason.trim()||reason.trim().length>500)))throw Error('Select eligible members and required departure reason.');
+ if(!code.trim()||!['arrival','departure','reentry'].includes(action)||!people.length||new Set(people).size!==people.length||people.some(person=>!review.members.some(m=>m.person_id===person&&(action==='departure'?m.present:!m.present&&m.arrived_before===(action==='reentry'))))||(action==='departure'&&(!reason.trim()||reason.trim().length>500)))throw Error('Select eligible members and required departure reason.');
  const {data,uid}=await call('stage_record_managed_attendance',{p_barcode:code.trim(),p_reservation:review.reservation_id,p_revision:review.revision,p_people:people,p_action:action,p_reason:reason.trim()},review.viewer_id);
  const d=packet(data,uid);
- if(d.confirmed!==true||d.action!==action||d.recorded_count!==people.length||d.reservation_id!==review.reservation_id||d.group_id!==review.group_id||d.operation_id!==review.operation_id||d.revision!==review.revision+1||d.reserved_slots!==review.reserved_slots||d.barcode_id!==review.barcode_id||d.evacuee_id!==review.evacuee_id||people.some(person=>!d.members.some(m=>m.person_id===person&&m.present===(action!=='departure'))))throw Error('Attendance result not confirmed. Scan again.');
+ if(d.confirmed!==true||d.action!==action||d.recorded_count!==people.length||d.reservation_id!==review.reservation_id||d.group_id!==review.group_id||d.operation_id!==review.operation_id||d.revision!==review.revision+1||d.reserved_slots!==review.reserved_slots||d.barcode_id!==review.barcode_id||d.evacuee_id!==review.evacuee_id||d.status!==review.status||review.members.some(old=>!d.members.some(m=>m.person_id===old.person_id&&m.space_id===old.space_id&&m.present===(people.includes(old.person_id)?action!=='departure':old.present)&&m.arrived_before===(people.includes(old.person_id)?true:old.arrived_before))))throw Error('Attendance result not confirmed. Scan again.');
  return d;
 }
 export async function readMyManagedReservation(){
