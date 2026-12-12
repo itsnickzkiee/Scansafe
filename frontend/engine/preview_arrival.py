@@ -18,14 +18,14 @@ def allowed_hosts(env):
         return set()
     return {ALIAS, host}
 
-def handle(method, path, headers, read_body, env=None, factory=make_request_service, admission=ADMISSION):
+def handle(method, path, headers, read_body, env=None, factory=make_request_service, admission=ADMISSION, *, paths=PATHS, parser=parse_request):
     e = os.environ if env is None else env
     def error(status, code):
         return status, {"ok":False,"code":code,"rescanRequired":False}
     hosts = allowed_hosts(e)
     if not hosts:
         return error(404,"PREVIEW_ONLY")
-    if path not in PATHS:
+    if path not in paths:
         return error(404,"NOT_FOUND")
     if method != "POST":
         return error(405,"METHOD_NOT_ALLOWED")
@@ -49,7 +49,7 @@ def handle(method, path, headers, read_body, env=None, factory=make_request_serv
         body=read_body(int(raw))
         if len(body)!=int(raw):
             return error(400,"INVALID_REQUEST")
-        parse_request(body)
+        parser(body)
         # Each invocation gets independent Auth/session identity.
         return factory(e).handle(auth,body)
     except ServiceError as exc:

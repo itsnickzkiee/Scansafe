@@ -1,45 +1,53 @@
 {
-    "functions":  {
-                      "api/ilp-health.py":  {
-                                                "maxDuration":  15,
-                                                "includeFiles":  "engine/**"
-                                            },
-                      "api/ilp-auth-health.py":  {
-                                                     "maxDuration":  15,
-                                                     "includeFiles":  "engine/**"
-                                                 },
-                      "api/ilp-db-health.py":  {
-                                                   "maxDuration":  15,
-                                                   "includeFiles":  "engine/**"
-                                               },
-                      "api/ilp-arrival.py":  {
-                                                 "maxDuration":  15,
-                                                 "includeFiles":  "engine/**"
-                                             }
-                  },
-    "headers":  [
-                    {
-                        "source":  "/(.*)",
-                        "headers":  [
-                                        {
-                                            "key":  "Cache-Control",
-                                            "value":  "no-store"
-                                        },
-                                        {
-                                            "key":  "X-Content-Type-Options",
-                                            "value":  "nosniff"
-                                        },
-                                        {
-                                            "key":  "X-Robots-Tag",
-                                            "value":  "noindex, nofollow"
-                                        }
-                                    ]
-                    }
-                ],
-    "rewrites":  [
-                     {
-                         "destination":  "/api/ilp-arrival",
-                         "source":  "/v1/ilp/arrival"
-                     }
-                 ]
+  "functions": {
+    "api/ilp-health.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    },
+    "api/ilp-auth-health.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    },
+    "api/ilp-db-health.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    },
+    "api/ilp-arrival.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    },
+    "api/ilp-reservation.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "destination": "/api/ilp-arrival",
+      "source": "/v1/ilp/arrival"
+    },
+    {
+      "destination": "/api/ilp-reservation",
+      "source": "/v1/ilp/reservation"
+    }
+  ]
 }

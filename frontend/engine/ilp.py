@@ -24,13 +24,15 @@ def integer(value, lo, hi):
 def identifier(value):
     return isinstance(value, str) and re.fullmatch(r"[a-z0-9_-]{1,128}", value) is not None
 
-def validate(snapshot):
+def validate(snapshot, *, reservation_only=False):
     require(isinstance(snapshot, dict), "Snapshot must be an object")
     require(set(snapshot) == {"revision", "households", "spaces"}, "Invalid snapshot fields")
     require(identifier(snapshot["revision"]), "Invalid revision")
     households, spaces = snapshot["households"], snapshot["spaces"]
     require(isinstance(households, list) and len(households) <= MAX_HOUSEHOLDS, "Household limit")
     require(isinstance(spaces, list) and len(spaces) <= MAX_SPACES, "Space limit")
+    require(type(reservation_only) is bool, "Invalid reservation mode")
+    if reservation_only: require(len(households)==1, "Reservation requires exactly one household")
     hs, ss = set(), set()
     for s in spaces:
         require(isinstance(s, dict) and set(s) == {"id","capacity","reserved","accessible","overflow","active"}, "Invalid space fields")
@@ -43,14 +45,14 @@ def validate(snapshot):
         require(isinstance(h, dict) and fields <= set(h) <= fields | {"allowedSpaces"}, "Invalid household fields")
         require(identifier(h["id"]) and h["id"] not in hs, "Invalid or duplicate household ID")
         hs.add(h["id"])
-        require(integer(h["size"],1,MAX_CAPACITY) and integer(h["arrivals"],1,h["size"]), "Invalid household demand or arrivals")
+        require(integer(h["size"],1,MAX_CAPACITY) and integer(h["arrivals"],0 if reservation_only else 1,0 if reservation_only else h["size"]), "Invalid household demand or arrivals")
         require(type(h["accessible"]) is bool and h["eligible"] is True and type(h["reserved"]) is int and h["reserved"] == 0, "Household not eligible for a new reservation")
         if "allowedSpaces" in h:
             ids = h["allowedSpaces"]
             require(isinstance(ids,list) and all(identifier(k) and k in ss for k in ids) and len(set(ids)) == len(ids), "Invalid space eligibility list")
     return households, sorted(spaces,key=lambda s:s["id"])
 
-def solve(snapshot, time_limit_ms=3000):
+def solve(snapshot, time_limit_ms=3000, *, reservation_only=False):
     """All stages share a wall-clock budget. Nonoptimal outcomes return no commit plan."""
     started = time.monotonic()
     def result(status, **extra):
@@ -58,7 +60,7 @@ def solve(snapshot, time_limit_ms=3000):
                 "status":status,"autoCommitEligible":status=="OPTIMAL","solveMs":round((time.monotonic()-started)*1000,3),**extra}
     try:
         require(integer(time_limit_ms,1,30000), "Invalid solve time limit")
-        h,s = validate(snapshot)
+        h,s = validate(snapshot,reservation_only=reservation_only)
     except InvalidSnapshot as exc:
         return result("INVALID_INPUT",reason=str(exc))
     deadline = started + time_limit_ms/1000
@@ -170,9 +172,9 @@ def main():
         if len(raw)>MAX_INPUT_BYTES:
             raise InvalidSnapshot("Input too large")
         envelope=json.loads(raw)
-        if not isinstance(envelope,dict) or not {"snapshot"} <= set(envelope) <= {"snapshot","timeLimitMs"}:
+        if not isinstance(envelope,dict) or not {"snapshot"} <= set(envelope) <= {"snapshot","timeLimitMs","reservationOnly"}:
             raise InvalidSnapshot("Invalid request envelope")
-        output=solve(envelope["snapshot"],envelope.get("timeLimitMs",3000))
+        output=solve(envelope["snapshot"],envelope.get("timeLimitMs",3000),reservation_only=envelope.get("reservationOnly",False))
     except (InvalidSnapshot,ValueError,UnicodeError) as exc:
         output={"version":VERSION,"status":"INVALID_INPUT","autoCommitEligible":False,"reason":str(exc)}
     print(json.dumps(output,separators=(",",":")))
