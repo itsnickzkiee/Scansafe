@@ -50,7 +50,7 @@ $("login").addEventListener("submit",e=>{e.preventDefault();action(async()=>{
   session={email,id:data.user.id,token:data.access_token};
   say(email===RESIDENT?"Signed in. Generate and upload the fictional fixture.":"Signed in. Load the fictional registration.");
 })});
-$("logout").addEventListener("click",()=>action(async()=>{try{await request("/auth/v1/logout?scope=local",{method:"POST"})}finally{session=null;clearReview();clearArrival();clearArrival();$("password").value="";say("Signed out. Choose the next staging account.");}}));
+$("logout").addEventListener("click",()=>action(async()=>{try{await request("/auth/v1/logout?scope=local",{method:"POST"})}finally{session=null;clearReview();clearArrival();$("password").value="";say("Signed out. Choose the next staging account.");}}));
 $("upload").addEventListener("click",()=>action(async()=>{
   if(session?.email!==RESIDENT)throw Error("Resident fixture required");
   const c=document.createElement("canvas");c.width=900;c.height=500;
@@ -111,7 +111,7 @@ $("confirmArrival").addEventListener("click",()=>action(async()=>{
  if(session?.email!==STAFF||!arrival||completed||selected().length!==3||!$("arrivalReviewed").checked)throw Error("Complete the three-member review");
  const saved=arrival,people=selected();
  completed=true; // never retry automatically, even if response is lost
- const res=await fetch("/v1/ilp/arrival",{method:"POST",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({barcode:saved.barcode,reviewToken:saved.reviewToken,personIds:people}),cache:"no-store",redirect:"error",credentials:"omit"});
+ const res=await fetch("/v1/ilp/arrival",{method:"POST",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({barcode:saved.barcode,reviewToken:saved.reviewToken,personIds:people}),cache:"no-store",redirect:"error",credentials:"same-origin"});
  const d=await res.json();
  if(res.status!==200||d.ok!==true||d.code!=="ARRIVAL_CONFIRMED"||d.algorithm!=="ILP"||String(d.groupId)!==String(saved.group)||d.reservedSlots!==5||d.recordedCount!==3){say("Not confirmed: "+String(d.code??res.status)+". Do not retry. Ask for database verification.");return;}
  const fresh=await rpc("lookup_scansafe_household_attendance",{p_barcode_value:saved.barcode});
