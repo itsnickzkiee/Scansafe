@@ -14,7 +14,7 @@ function render(){
   $("loadArrival").disabled=busy||!staff||completed;
   $("arrivalReviewed").disabled=busy||!staff||!arrival||completed;
   for(const node of $("arrivalMembers").querySelectorAll("input"))node.disabled=busy||!staff||completed;
-  $("confirmArrival").disabled=busy||!staff||!arrival||completed||!$("arrivalReviewed").checked||selected().length!==3;
+  $("confirmArrival").disabled=busy||!staff||!arrival||completed||!$("arrivalReviewed").checked||selected().length!==arrival.count;
   $("signed").textContent=active?"Signed in: "+session.email:"Not signed in";
   $("signIn").disabled=busy||active;
   $("account").disabled=busy||active;
@@ -99,18 +99,31 @@ $("loadArrival").addEventListener("click",()=>action(async()=>{
  if(!/^[0-9]{12}$/.test(barcode))throw Error("Enter the approved fictional barcode");
  const d=await rpc("lookup_scansafe_household_attendance",{p_barcode_value:barcode});
  if(d?.viewer_id!==session.id||d.valid!==true||d.group_id!==1||d.group_size!==5||d.mode!=="members"||!Array.isArray(d.members)||d.members.length!==5||!/^[a-f0-9]{32}$/.test(d.review_token??""))throw Error("Approved fictional household review not confirmed");
- if(d.reserved_capacity!==0){completed=true;say("Existing reservation detected. Do not repeat. Ask for database verification.");return;}
  const ids=d.members.map(m=>m.person_id);
- if(new Set(ids).size!==5||d.members.some(m=>!/^[0-9a-f-]{36}$/i.test(m.person_id)||m.arrived_at!==null))throw Error("Expected five unarrived verified members");
- arrival={barcode,reviewToken:d.review_token,group:d.group_id,operation:d.operation_id};
- $("arrivalDetails").textContent="Verified roster: 5; reserved slots: 0; recorded arrivals: 0.";
- d.members.forEach((m,i)=>{const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=m.person_id;input.addEventListener("change",render);label.append(input,document.createTextNode("Fictional member "+(i+1)));$("arrivalMembers").append(label)});
- say("Review ready. Select exactly three fictional members and confirm.");
+ if(new Set(ids).size!==5||d.members.some(m=>!/^[0-9a-f-]{36}$/i.test(m.person_id)||m.departed_at!=null))throw Error("Unexpected verified roster or departures");
+ const present=d.members.filter(m=>m.arrived_at!=null).map(m=>m.person_id);
+ const late=d.reserved_capacity===5&&present.length===3&&Number.isSafeInteger(d.space_id)&&d.space_id>0;
+ if(d.reserved_capacity!==0&&!late){completed=true;say("Existing reservation detected. Do not repeat. Ask for database verification.");return;}
+ if(!late&&present.length!==0)throw Error("Unexpected existing arrivals");
+ arrival={barcode,reviewToken:d.review_token,group:d.group_id,operation:d.operation_id,count:late?2:3,late,space:d.space_id,present,ids};
+ $("arrivalDetails").textContent="Verified roster: 5; reserved slots: "+d.reserved_capacity+"; recorded arrivals: "+present.length+".";
+ d.members.forEach((m,i)=>{const label=document.createElement("label");if(present.includes(m.person_id)){label.textContent="Fictional member "+(i+1)+" (already present)";}else{const input=document.createElement("input");input.type="checkbox";input.value=m.person_id;input.addEventListener("change",render);label.append(input,document.createTextNode("Fictional member "+(i+1)));}$("arrivalMembers").append(label)});
+ $("confirmArrival").textContent=late?"Confirm two late arrivals":"Confirm ILP arrival";
+ say(late?"Existing reservation verified. Select both remaining fictional members.":"Review ready. Select exactly three fictional members and confirm.");
 }));
 $("confirmArrival").addEventListener("click",()=>action(async()=>{
- if(session?.email!==STAFF||!arrival||completed||selected().length!==3||!$("arrivalReviewed").checked)throw Error("Complete the three-member review");
+ if(session?.email!==STAFF||!arrival||completed||selected().length!==arrival.count||!$("arrivalReviewed").checked)throw Error("Complete the member review");
  const saved=arrival,people=selected();
- completed=true; // never retry automatically, even if response is lost
+ completed=true;
+ if(saved.late){
+  const d=await rpc("record_scansafe_household_attendance",{p_barcode_value:saved.barcode,p_review_token:saved.reviewToken,p_person_ids:people,p_action:"arrival",p_reason:null});
+  if(d?.confirmed!==true||d.recorded_count!==2||d.action!=="arrival"||d.reserved_capacity!==5||d.space_id!==saved.space)throw Error("Late arrivals not confirmed. Do not retry.");
+  const fresh=await rpc("lookup_scansafe_household_attendance",{p_barcode_value:saved.barcode});
+  if(fresh.viewer_id!==session.id||fresh.group_id!==saved.group||fresh.operation_id!==saved.operation||fresh.reserved_capacity!==5||fresh.space_id!==saved.space||!Array.isArray(fresh.members)||fresh.members.length!==5||new Set(fresh.members.map(m=>m.person_id)).size!==5||fresh.members.some(m=>!saved.ids.includes(m.person_id)||m.arrived_at==null||m.departed_at!=null))throw Error("Refreshed attendance not confirmed. Do not retry.");
+  clearArrival();
+  say("PASS: Two late arrivals recorded. All 5 members present; reserved slots remain 5. Do not repeat. Ask ChatGPT to verify the database.");
+  return;
+ }
  const res=await fetch("/v1/ilp/arrival",{method:"POST",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({barcode:saved.barcode,reviewToken:saved.reviewToken,personIds:people}),cache:"no-store",redirect:"error",credentials:"same-origin"});
  const d=await res.json();
  if(res.status!==200||d.ok!==true||d.code!=="ARRIVAL_CONFIRMED"||d.algorithm!=="ILP"||String(d.groupId)!==String(saved.group)||d.reservedSlots!==5||d.recordedCount!==3){say("Not confirmed: "+String(d.code??res.status)+". Do not retry. Ask for database verification.");return;}
