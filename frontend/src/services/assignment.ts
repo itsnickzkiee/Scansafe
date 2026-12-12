@@ -1,6 +1,7 @@
 import {backend,type LiveSpace} from './supabase';
 export type EligibleGroup={group_id:number;full_name:string;group_size:number;needs_summary?:string;current_status:string;approval_status:string;barcodes?:{status:string}[]|{status:string}};
-export type Recommendation={recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
+export type AllocationMode='legacy'|'production'|'blocked'|'staging';
+export type Recommendation={algorithm?:string;recommendation_method?:string;solver_version?:string;recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
 export type ManualReview={space:LiveSpace;recommendation:Recommendation;reason:string;confirmed:boolean};
 const positive=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 export async function eligibleGroups():Promise<EligibleGroup[]>{
@@ -8,14 +9,18 @@ export async function eligibleGroups():Promise<EligibleGroup[]>{
  if(error||!Array.isArray(data)||data.some((r:EligibleGroup)=>!r||!positive(r.group_id)||!positive(r.group_size)||typeof r.full_name!=='string'||r.approval_status!=='approved'||typeof r.current_status!=='string'||r.current_status==='released')||new Set(data.map((r:EligibleGroup)=>r.group_id)).size!==data.length)throw Error('Unable to confirm eligible groups.');
  return data;
 }
-export async function recommend(group:number):Promise<Recommendation>{
- const {data,error}=await backend().rpc('gbeaa_recommend_space',{p_group_id:group});
+export async function recommend(group:number,allocationMode:AllocationMode='legacy'):Promise<Recommendation>{
+ if(allocationMode!=='legacy'&&allocationMode!=='production')throw Error('Allocation connection unavailable.');
+ const {data,error}=await backend().rpc(allocationMode==='production'?'ilp_recommend_space':'gbeaa_recommend_space',{p_group_id:group});
  if(error||typeof data?.recommended!=='boolean'||Number(data.group_id)!==group||data.recommended&&(!positive(data.space_id)||!positive(data.group_size)||typeof data.requires_accessibility!=='boolean'))throw new Error('Recommendation unavailable. No assignment has been made.');
+ if(allocationMode==='production'&&(data.algorithm!=='ILP'||data.recommendation_method!=='exact_single_household_objective'||data.solver_version!=='14C.2'||data.reservations_changed!==false))throw Error('ILP recommendation could not be confirmed.');
  return data;
 }
-export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview){
+export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview,allocationMode:AllocationMode='legacy'){
+ if(allocationMode!=='legacy'&&allocationMode!=='production')throw Error('Allocation connection unavailable.');
+ if(allocationMode==='production'&&mode==='auto')throw Error('Automatic ILP assignment requires verified arrival confirmation in the barcode scanner.');
  const eligible=(await eligibleGroups()).find(r=>r.group_id===group);if(!eligible)throw new Error('This group is no longer eligible. Refresh.');
- const rec=await recommend(group);
+ const rec=await recommend(group,allocationMode);
  if(!rec.recommended)throw new Error(rec.reason||'No eligible accommodation was recommended.');
  let result;
  if(mode==='manual'){

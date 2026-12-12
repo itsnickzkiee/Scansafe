@@ -78,3 +78,24 @@ test('release carries exact reviewed assignment and operation IDs',async()=>{con
 test('stale release review rejects without fallback or automatic refresh',async()=>{const {s,calls}=releaseMock({error:{code:'40001'}});await assert.rejects(s.releaseGroup(releasePacket,'Departure'),/Assignment changed/);assert.equal(calls.length,1);assert.equal(calls[0][0],'release_scansafe_reviewed')});
 test('release response must match reviewed assignment and operation',async()=>{for(const wrong of [{assignment_id:99},{operation_id:99},{viewer_id:'other'}]){const {s}=releaseMock({result:{...releasePacket,released:true,...wrong}});await assert.rejects(s.releaseGroup(releasePacket,'Departure'),/could not be confirmed/)}});
 test('changed account cannot submit another staff member review',async()=>{const {s,calls}=releaseMock({uid:'different'});await assert.rejects(s.releaseGroup(releasePacket,'Departure'),/Account changed/);assert.equal(calls.length,0)});
+
+test('production recommendations require the explicit ILP advisory contract',async()=>{
+ const calls=[];
+ const s=load('assignment',{rpc:async(n)=>{calls.push(n);return {data:{algorithm:'ILP',recommendation_method:'exact_single_household_objective',solver_version:'14C.2',reservations_changed:false,recommended:true,group_id:7,group_size:2,requires_accessibility:false,space_id:1},error:null}}});
+ assert.equal((await s.recommend(7,'production')).algorithm,'ILP');
+ assert.deepEqual(calls,['ilp_recommend_space']);
+});
+test('production refuses legacy recommendation and automatic legacy writer',async()=>{
+ const calls=[];
+ const s=load('assignment',{rpc:async(n)=>{calls.push(n);return {data:{algorithm:'GBEAA',recommended:true,group_id:7,group_size:2,requires_accessibility:false,space_id:1},error:null}}});
+ await assert.rejects(s.recommend(7,'production'),/ILP recommendation could not be confirmed/);
+ await assert.rejects(s.assign(7,'auto',undefined,'production'),/verified arrival confirmation/);
+ assert.deepEqual(calls,['ilp_recommend_space']);
+});
+test('production reviewed manual assignment uses exact ILP recommendation and existing guarded override',async()=>{
+ const calls=[];
+ const rec={algorithm:'ILP',recommendation_method:'exact_single_household_objective',solver_version:'14C.2',reservations_changed:false,recommended:true,group_id:7,group_size:2,requires_accessibility:false,space_id:1};
+ const s=load('assignment',{rpc:async(n)=>{calls.push(n);if(n==='get_scansafe_allocation_eligible_groups')return {data:[{group_id:7,group_size:2,full_name:'Fixture',approval_status:'approved',current_status:'registered'}],error:null};if(n==='ilp_recommend_space')return {data:rec,error:null};return {data:{assigned:true,group_id:7,assignment_id:4,space_id:1,recommended_space_id:1,override_flag:true},error:null}}});
+ await s.assign(7,'manual',{space:{space_id:1,capacity:8,current_occupancy:1,status:'available',is_primary:true},recommendation:rec,reason:'Fixture review',confirmed:true},'production');
+ assert.deepEqual(calls,['get_scansafe_allocation_eligible_groups','ilp_recommend_space','assign_scansafe_reviewed_manual']);
+});
