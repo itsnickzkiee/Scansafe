@@ -1,6 +1,6 @@
-﻿import {backend} from './supabase';
+import {backend} from './supabase';
 export type ArrivalMember={person_id:string;full_name:string;relationship:string;arrived_at:string|null;departed_at?:string|null};
-export type HouseholdLookup={valid:boolean;viewer_id:string;mode:'invalid'|'blocked'|'legacy'|'members';message:string;evacuee_id?:number;group_id?:number;full_name?:string;group_size?:number;operation_id?:number|null;review_token?:string;members?:ArrivalMember[];reserved_capacity?:number;space_name?:string|null;confirmed?:boolean;recorded_count?:number;action?:string;readmission_ready?:boolean;cooldown_until?:string;readmission_confirmed?:boolean};
+export type HouseholdLookup={valid:boolean;viewer_id:string;mode:'invalid'|'blocked'|'legacy'|'members';message:string;evacuee_id?:number;group_id?:number;full_name?:string;group_size?:number;operation_id?:number|null;review_token?:string;members?:ArrivalMember[];reserved_capacity?:number;space_name?:string|null;space_id?:number|null;confirmed?:boolean;recorded_count?:number;action?:string;readmission_ready?:boolean;cooldown_until?:string;readmission_confirmed?:boolean};
 async function viewer(){const {data,error}=await backend().auth.getSession();if(error||!data.session?.user.id)throw Error('Sign in again.');return data.session.user.id}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validate(d:HouseholdLookup,uid:string){

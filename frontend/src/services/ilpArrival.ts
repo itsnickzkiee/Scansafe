@@ -20,7 +20,7 @@ const refresh=(message:string):ILPOutcome=>({kind:'refresh',message});
 const blocked=(message:string):ILPOutcome=>({kind:'blocked',message});
 const uncertain=()=>refresh('Arrival outcome not confirmed. Refresh the household record before another attempt. Do not submit again automatically.');
 
-export async function submitILPArrival(barcode:string,packet:HouseholdLookup,ids:string[],transport:ILPTransport,lookup:(barcode:string)=>Promise<HouseholdLookup>):Promise<ILPOutcome>{
+export async function submitILPArrival(barcode:string,packet:HouseholdLookup,ids:string[],transport:ILPTransport,lookup:(barcode:string)=>Promise<HouseholdLookup>,requireSpaceId=false):Promise<ILPOutcome>{
  let req:ILPRequest;
  try{req=makeILPRequest(barcode,packet,ids)}catch{return refresh('Review or selection is no longer valid. Refresh the household.')}
  try{
@@ -30,6 +30,7 @@ export async function submitILPArrival(barcode:string,packet:HouseholdLookup,ids
    if(body.ok!==true||body.code!=='ARRIVAL_CONFIRMED'||body.algorithm!=='ILP'||body.groupId!==String(packet.group_id)||!positiveId(body.spaceId)||body.reservedSlots!==packet.group_size||body.recordedCount!==ids.length||body.rescanRequired!==true)return uncertain();
    const fresh=await lookup(req.barcode);
    if(!fresh.valid||fresh.mode!=='members'||fresh.viewer_id!==packet.viewer_id||fresh.group_id!==packet.group_id||fresh.evacuee_id!==packet.evacuee_id||fresh.operation_id!==packet.operation_id||fresh.group_size!==packet.group_size||fresh.reserved_capacity!==packet.group_size||!fresh.review_token||!review.test(fresh.review_token)||fresh.review_token===packet.review_token||!fresh.space_name||!fresh.members||fresh.members.length!==packet.group_size||new Set(fresh.members.map(m=>m.person_id)).size!==packet.group_size||!packet.members?.every(m=>fresh.members?.some(n=>n.person_id===m.person_id))||ids.some(id=>!fresh.members?.some(m=>m.person_id===id&&!!m.arrived_at&&Number.isFinite(Date.parse(m.arrived_at))&&!m.departed_at)))return uncertain();
+   if(requireSpaceId&&(!positive(fresh.space_id)||String(fresh.space_id)!==body.spaceId))return uncertain();
    return {kind:'confirmed',packet:fresh,message:'Selected arrivals confirmed. Whole-household reservation verified.'};
   }
   if(body.ok!==false||typeof body.code!=='string')return uncertain();
