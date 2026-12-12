@@ -1,0 +1,302 @@
+{
+  "sourceRevision": "d566fa5f5a19092898e132575912cc6fbc5ce0a7",
+  "frontendLiteralReferences": [
+    "frontend/src/components/AccommodationCatalogPanel.tsx",
+    "frontend/src/components/AssignmentPanel.tsx",
+    "frontend/src/components/CapacityAdvisoryPanel.tsx",
+    "frontend/src/components/HouseholdPanel.tsx",
+    "frontend/src/components/ManagementPanel.tsx",
+    "frontend/src/components/MobileScannerPairing.tsx",
+    "frontend/src/mobileScannerMain.tsx",
+    "frontend/src/pages/modules/Accommodation.tsx",
+    "frontend/src/pages/modules/Dashboard.tsx",
+    "frontend/src/pages/modules/Reports.tsx",
+    "frontend/src/pages/modules/Scanner.tsx",
+    "frontend/src/pages/modules/SettingsPage.tsx",
+    "frontend/src/services/assignment.ts",
+    "frontend/src/services/scannerAllocation.ts"
+  ],
+  "frontendRpcCalls": [
+    {
+      "file": "frontend/src/services/assignment.ts",
+      "rpc": "gbeaa_recommend_space"
+    },
+    {
+      "file": "frontend/src/services/assignment.ts",
+      "rpc": "assign_scansafe_reviewed_manual"
+    },
+    {
+      "file": "frontend/src/services/assignment.ts",
+      "rpc": "assign_group_gbeaa"
+    },
+    {
+      "file": "frontend/src/services/assignment.ts",
+      "rpc": "release_scansafe_reviewed"
+    },
+    {
+      "file": "frontend/src/services/householdAttendance.ts",
+      "rpc": "record_scansafe_household_attendance"
+    },
+    {
+      "file": "frontend/src/services/scanner.ts",
+      "rpc": "scan_and_assign_evacuee"
+    },
+    {
+      "file": "frontend/src/services/scanner.ts",
+      "rpc": "confirm_scansafe_readmission"
+    },
+    {
+      "file": "frontend/src/services/scannerAllocation.ts",
+      "rpc": "gbeaa_recommend_space"
+    },
+    {
+      "file": "frontend/src/services/splitProposal.ts",
+      "rpc": "get_scansafe_split_proposal_options"
+    },
+    {
+      "file": "frontend/src/services/splitProposal.ts",
+      "rpc": "save_scansafe_split_proposal"
+    },
+    {
+      "file": "frontend/src/services/transfer.ts",
+      "rpc": "transfer_scansafe_household"
+    }
+  ],
+  "schemaFunctions": [
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.assign_group_gbeaa",
+      "references": [
+        "scansafe_ops_gbeaa_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.assign_group_to_space",
+      "references": [
+        "scansafe_ops_manual_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.assign_scansafe_reviewed_manual",
+      "references": [
+        "reviewed_manual_assignment"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.close_scansafe_operation",
+      "references": [],
+      "assignmentInsert": false,
+      "assignmentUpdate": true,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.confirm_scansafe_household_arrivals",
+      "references": [
+        "confirm_member_arrivals"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-00.sql",
+      "function": "public.confirm_scansafe_readmission",
+      "references": [
+        "scansafe_readmission_scan_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-01.sql",
+      "function": "public.gbeaa_current_recommendations",
+      "references": [
+        "gbeaa_recommend_space"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-01.sql",
+      "function": "public.gbeaa_recommend_space",
+      "references": [],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-03.sql",
+      "function": "public.get_scansafe_split_proposal_options",
+      "references": [
+        "split_proposal_packet"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-04.sql",
+      "function": "public.record_scansafe_household_attendance",
+      "references": [
+        "record_household_attendance"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-04.sql",
+      "function": "public.save_scansafe_split_proposal",
+      "references": [
+        "save_split_proposal"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-04.sql",
+      "function": "public.scan_and_assign_evacuee",
+      "references": [
+        "scansafe_readmission_scan_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-05.sql",
+      "function": "public.scansafe_lifecycle_release_base",
+      "references": [],
+      "assignmentInsert": false,
+      "assignmentUpdate": true,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-05.sql",
+      "function": "public.scansafe_ops_gbeaa_base",
+      "references": [],
+      "assignmentInsert": true,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-05.sql",
+      "function": "public.scansafe_ops_manual_base",
+      "references": [],
+      "assignmentInsert": true,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-05.sql",
+      "function": "public.scansafe_ops_scan_base",
+      "references": [
+        "scansafe_scan_and_assign_canonical"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-06.sql",
+      "function": "public.scansafe_readmission_scan_base",
+      "references": [
+        "scansafe_ops_scan_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-06.sql",
+      "function": "public.scansafe_scan_and_assign_canonical",
+      "references": [
+        "assign_group_gbeaa"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-07.sql",
+      "function": "scansafe_private.confirm_member_arrivals",
+      "references": [
+        "assign_group_gbeaa"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-09.sql",
+      "function": "scansafe_private.record_household_attendance",
+      "references": [
+        "confirm_member_arrivals"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-09.sql",
+      "function": "scansafe_private.reviewed_manual_assignment",
+      "references": [
+        "gbeaa_recommend_space",
+        "scansafe_ops_manual_base"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": true,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-10.sql",
+      "function": "scansafe_private.save_split_proposal",
+      "references": [
+        "split_proposal_packet",
+        "household_split_proposals"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": false
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-10.sql",
+      "function": "scansafe_private.split_proposal_packet",
+      "references": [
+        "gbeaa_recommend_space"
+      ],
+      "assignmentInsert": false,
+      "assignmentUpdate": false,
+      "mentionsGBEAA": true
+    },
+    {
+      "file": "tests/schema-parity-validation/06-functions-10.sql",
+      "function": "scansafe_private.transfer_household",
+      "references": [],
+      "assignmentInsert": true,
+      "assignmentUpdate": true,
+      "mentionsGBEAA": false
+    }
+  ],
+  "historicalSqlFiles": [
+    "database/migrations/SUPABASE_GBEAA_ALGORITHM.sql",
+    "tests/schema-parity-validation/11-function-grants.sql",
+    "tests/schema-parity-validation/split-native-candidate.sql"
+  ]
+}
