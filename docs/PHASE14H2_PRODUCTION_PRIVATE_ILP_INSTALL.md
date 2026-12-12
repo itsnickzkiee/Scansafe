@@ -1,0 +1,17 @@
+# Phase 14H.2 — Production private ILP installation
+
+2026-12-12. Actual existing production Supabase project: ScanSafe (qsqcicxryimijulkcgkq), Tokyo, PostgreSQL 17, ACTIVE_HEALTHY.
+
+Applied production migration scansafe_ilp_private_install_no_activation successfully. The migration combined the existing phase14d-ilp-candidate.sql snapshot and commit function definitions, phase14-production-bridge-candidate.sql restricted role and three bridge functions, and only the additive household_attendance_packet replacement from phase14f2-retirement-candidate.sql (space_id added; unchanged review-token calculation). No retirement statements from that latter file were applied. Preflight guarded absence of ILP objects/role and exact fingerprints of the live attendance packet, record attendance, reservation snapshot and confirm arrivals functions; bounded lock and statement timeouts. Post-migration assertions checked five private ILP functions, no API-role execute grants on them, two ILP entrypoints for the restricted role, and safe role flags including NOLOGIN. No production user data, fixtures, assignments, or existing legacy writer were modified by the migration.
+
+## Actual cloud verification
+- Before and after: one active evacuation operation, two active assignments, three evacuees, four Auth users. Counts match; no row-by-row comparison is claimed.
+- Five private ILP functions installed. Zero executable by anon/authenticated/service_role.
+- scansafe_ilp_service: NOLOGIN, no BYPASSRLS, zero direct relation privileges across public/scansafe_private/auth/storage, exactly two new private ILP functions executable.
+- Important inherited privilege blocker: 20 pre-existing application functions have PUBLIC EXECUTE. Total reachable application functions for the new role are 22, not two. Existing production ACLs were deliberately preserved to avoid breaking other modules. NOLOGIN must remain until least-privilege access is established and tested. A production credential must not yet be provisioned.
+- Added space_id to attendance packet. Existing GBEAA writer not retired.
+- Actual SQL negative checks: unauthenticated snapshot and commit both rejected with 42501 before any reservation/attendance work. No synthetic resident data written and no positive authenticated production transaction tested.
+- Security advisor: five existing-area notices/warnings (RLS enabled/no policy, mutable search path, anonymous/authenticated SECURITY DEFINER execution, leaked-password protection); no ILP-specific findings in returned metadata. This is not a comprehensive security certification. Review PUBLIC grants and dependent RLS/RPC/trigger usage before changing privileges; preserve legitimate existing application access.
+
+## Remaining
+14H.3: resolve restricted-role inherited PUBLIC EXECUTE privileges without disrupting existing clients, verify production-specific pooler host/CA, provision separate secure credentials, verify TLS/role. 14H.4: authenticated transaction validation, mixed-writer concurrency, lifecycle and exception compatibility. 14H.5/6/7: coordinated activation, retirement and final verification. No new user-facing Test Mode. No activation or GBEAA retirement in this step.
