@@ -1,0 +1,7 @@
+# ScanSafe ILP cloud runtime candidate
+
+Separate Vercel project root: cloud/ilp-staging. This is a synthetic runtime smoke check, not the authenticated arrival service. No Supabase keys, database URL, resident data, arbitrary solver requests, or allocation writes are included. GET /api/health runs one fixed fictional household case using the pinned solver and supervisor. Other methods and other paths are denied; actual /v1/ilp/arrival is not deployed.
+
+Use a separate staging project, not the existing ScanSafe production Vercel project. Verify account plan, deployment protection, Python/Linux dependency installation, bundle size, subprocess behavior, runtime duration, and cold start. Prefer protected preview and restrict access before integration. Do not connect production credentials or enable automatic allocation. The mirrored engine files must match optimizer/ilp.py and optimizer/deadline.py; test the equality before deployment and update them deliberately when solver changes.
+
+Deployment is not yet performed. Vercel connection or authorized project import is required. The eventual authenticated service needs a reviewed least-privilege staging database adapter, real Auth checks, secure hosting and rate limits before accepting any arrival requests.

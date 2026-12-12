@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/health.py": {
+      "maxDuration": 15,
+      "includeFiles": "engine/**"
+    }
+  }
+}
