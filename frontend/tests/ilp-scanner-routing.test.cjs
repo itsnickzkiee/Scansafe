@@ -23,3 +23,17 @@ test('changed session before transport makes zero requests',async()=>{let count=
 test('account changed after response rejects result without retry',async()=>{let count=0,sessions=0;const t=makeAuthenticatedTransport('staff',async()=>({userId:++sessions===1?'staff':'other',token:'fixture'}),async()=>{count++;return new Response('{}',{headers:{'Content-Type':'application/json'}})},origin);await assert.rejects(t({}));assert.equal(count,1)});
 test('non-JSON proxy failure rejected',async()=>{const t=makeAuthenticatedTransport('staff',async()=>({userId:'staff',token:'fixture'}),async()=>new Response('<html>error</html>',{headers:{'Content-Type':'text/html'}}),origin);await assert.rejects(t({}))});
 test('both scanner entrypoints use shared routing',()=>{for(const p of ['../src/pages/modules/Scanner.tsx','../src/mobileScannerMain.tsx']){const code=fs.readFileSync(path.join(__dirname,p),'utf8');assert.match(code,/recordScannerAttendance\(/);assert.match(code,/scannerCanRecord\(/);assert.match(code,/scannerILPMode==='legacy'.*readScannerAllocation|scannerILPMode==='legacy'.*reserved_capacity===0/s);assert.doesNotMatch(code,/await confirmArrivals\(/)}});
+test('coordinated production routing accepts only the exact live origin and ref',()=>{
+ const live={...cfg,dev:false,productionRequested:'true',supabaseUrl:'https://qsqcicxryimijulkcgkq.supabase.co',origin:'https://scansafe-evacuation-system.vercel.app'};
+ assert.equal(resolveILPMode(live),'production');
+ for(const patch of [{dev:true},{origin:'https://other.vercel.app'},{supabaseUrl:cfg.supabaseUrl}])assert.equal(resolveILPMode({...live,...patch}),'blocked');
+ assert.equal(resolveILPMode({...live,productionRequested:undefined}),'legacy');
+});
+test('production first arrival routes to ILP, with no legacy fallback',async()=>{
+ const d=deps();await route('production',d);assert.deepEqual(d.calls,{legacy:0,transport:1,lookup:1});
+ const denied=deps();denied.transport=()=>async()=>({status:503,body:{ok:false,code:'BACKEND_UNAVAILABLE',rescanRequired:false}});
+ await assert.rejects(route('production',denied));assert.equal(denied.calls.legacy,0);
+});
+test('production existing reservations retain attendance workflow',async()=>{
+ const d=deps();await route('production',d,fresh(),'departure');assert.deepEqual(d.calls,{legacy:1,transport:0,lookup:0});
+});

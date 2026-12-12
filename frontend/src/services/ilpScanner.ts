@@ -2,7 +2,7 @@ import {backend} from './supabase';
 import {confirmArrivals,lookupHousehold,type HouseholdLookup} from './householdAttendance';
 import {resolveILPMode,makeAuthenticatedTransport,routeScannerAttendance,type AttendanceAction} from './ilpScannerRouting';
 
-export const scannerILPMode=resolveILPMode({dev:import.meta.env.DEV,requested:import.meta.env.VITE_ILP_STAGING_ENABLED,stagingRef:import.meta.env.VITE_ILP_STAGING_REF,supabaseUrl:import.meta.env.VITE_SUPABASE_URL?.trim(),origin:location.origin});
+export const scannerILPMode=resolveILPMode({productionRequested:import.meta.env.VITE_ILP_PRODUCTION_ENABLED,dev:import.meta.env.DEV,requested:import.meta.env.VITE_ILP_STAGING_ENABLED,stagingRef:import.meta.env.VITE_ILP_STAGING_REF,supabaseUrl:import.meta.env.VITE_SUPABASE_URL?.trim(),origin:location.origin});
 async function session(){
  const {data,error}=await backend().auth.getSession();
  if(error||!data.session?.user.id||!data.session.access_token)throw Error('Sign in again.');
