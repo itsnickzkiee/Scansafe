@@ -122,12 +122,20 @@
                       "api/ilp-arrival.py":  {
                                                  "maxDuration":  15,
                                                  "includeFiles":  "engine/**"
-                                             }
+                                             },
+                      "api/ilp-reservation.py":  {
+                                                     "maxDuration":  15,
+                                                     "includeFiles":  "engine/**"
+                                                 }
                   },
     "rewrites":  [
                      {
                          "destination":  "/api/ilp-arrival",
                          "source":  "/v1/ilp/arrival"
+                     },
+                     {
+                         "destination":  "/api/ilp-reservation",
+                         "source":  "/v1/ilp/reservation"
                      }
                  ]
 }

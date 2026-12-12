@@ -1,7 +1,7 @@
 import {backend,type LiveSpace} from './supabase';
 export type EligibleGroup={group_id:number;full_name:string;group_size:number;needs_summary?:string;current_status:string;approval_status:string;barcodes?:{status:string}[]|{status:string}};
 export type AllocationMode='legacy'|'production'|'blocked'|'staging';
-export type Recommendation={algorithm?:string;recommendation_method?:string;solver_version?:string;recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
+export type Recommendation={algorithm?:string;recommendation_method?:string;solver_version?:string;operation_id?:number;recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
 export type ManualReview={space:LiveSpace;recommendation:Recommendation;reason:string;confirmed:boolean};
 const positive=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
 export async function eligibleGroups():Promise<EligibleGroup[]>{
@@ -16,12 +16,16 @@ export async function recommend(group:number,allocationMode:AllocationMode='lega
  if(allocationMode==='production'&&(data.algorithm!=='ILP'||data.recommendation_method!=='exact_single_household_objective'||data.solver_version!=='14C.2'||data.reservations_changed!==false))throw Error('ILP recommendation could not be confirmed.');
  return data;
 }
-export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview,allocationMode:AllocationMode='legacy'){
+export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview,allocationMode:AllocationMode='legacy',autoReview?:Recommendation){
  if(allocationMode!=='legacy'&&allocationMode!=='production')throw Error('Allocation connection unavailable.');
- if(allocationMode==='production'&&mode==='auto')throw Error('Automatic ILP assignment requires verified arrival confirmation in the barcode scanner.');
+ if(allocationMode==='production'&&mode==='auto'&&(!autoReview?.recommended||autoReview.algorithm!=='ILP'||autoReview.group_id!==group||!positive(autoReview.operation_id)||!positive(autoReview.space_id)||!positive(autoReview.group_size)))throw Error('Explicit reviewed ILP reservation required.');
  const eligible=(await eligibleGroups()).find(r=>r.group_id===group);if(!eligible)throw new Error('This group is no longer eligible. Refresh.');
  const rec=await recommend(group,allocationMode);
  if(!rec.recommended)throw new Error(rec.reason||'No eligible accommodation was recommended.');
+ if(allocationMode==='production'&&mode==='auto'){
+  if(!autoReview||rec.operation_id!==autoReview.operation_id||rec.space_id!==autoReview.space_id||rec.group_size!==autoReview.group_size||rec.group_size!==eligible.group_size||rec.requires_accessibility!==autoReview.requires_accessibility)throw Error('Recommendation changed. Review again.');
+  return reserveReviewed(rec);
+ }
  let result;
  if(mode==='manual'){
   if(!review||!review.confirmed||!review.reason.trim()||review.reason.trim().length>500)throw Error('Explicit manual override review and reason required.');
@@ -35,6 +39,29 @@ export async function assign(group:number,mode:'auto'|'manual',review?:ManualRev
  if(error||!data)throw new Error('Assignment could not be confirmed. Refresh occupancy before retrying. '+(error?.message??''));
  if(data.assigned!==true||Number(data.group_id)!==group||!positive(data.assignment_id)||mode==='manual'&&(data.override_flag!==true||data.space_id!==review?.space.space_id||data.recommended_space_id!==review?.recommendation.space_id))throw new Error(data.reason||'Assignment was not completed.');
  return data;
+}
+
+async function reserveReviewed(rec:Recommendation){
+ const group=rec.group_id,op=rec.operation_id,space=rec.space_id,size=rec.group_size;
+ if(!positive(group)||!positive(op)||!positive(space)||!positive(size)||rec.algorithm!=='ILP')throw Error('Reviewed ILP reservation required.');
+ const sb=backend(),initial=await sb.auth.getSession(),session=initial.data.session;
+ if(initial.error||!session?.user.id||!session.access_token||session.access_token.length>8185||!/^[A-Za-z0-9._~-]+$/.test(session.access_token))throw Error('Sign in again.');
+ const uid=session.user.id;
+ if(location.origin!=='https://scansafe-evacuation-system.vercel.app')throw Error('Secure production allocation endpoint required.');
+ const endpoint=location.origin+'/v1/ilp/reservation';
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+ try{
+  const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({groupId:group,operationId:op,spaceId:space,groupSize:size}),signal:abort.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+  if(response.redirected||response.url&&response.url!==endpoint||!response.headers.get('content-type')?.toLowerCase().startsWith('application/json'))throw Error('Reservation response not confirmed.');
+  const raw=await response.text();if(raw.length>16384)throw Error('Reservation response not confirmed.');
+  const d=JSON.parse(raw);
+  if(response.status!==200||d?.ok!==true||d.code!=='RESERVATION_CONFIRMED'||d.algorithm!=='ILP'||d.purpose!=='reservation_only'||d.assigned!==true||d.group_id!==group||d.operation_id!==op||d.space_id!==space||d.reserved_capacity!==size||d.recorded_count!==0||!positive(d.assignment_id))throw Error('Reservation not confirmed. Refresh occupancy before retrying.');
+  const current=await sb.auth.getSession();if(current.error||current.data.session?.user.id!==uid)throw Error('Account changed. Refresh occupancy.');
+  const refreshed=await readReleaseReview(group);
+  if(refreshed.viewer_id!==uid||refreshed.assignment_id!==d.assignment_id||refreshed.operation_id!==op||refreshed.space_id!==space||refreshed.reserved_slots!==size)throw Error('Reservation changed. Refresh occupancy.');
+  return d;
+ }catch{throw Error('ILP reservation could not be confirmed. Refresh occupancy before retrying. No automatic fallback.')}
+ finally{clearTimeout(timer)}
 }
 
 export type ReleaseReview={viewer_id:string;group_id:number;assignment_id:number;operation_id:number;space_id:number;space_code:string;space_name:string;reserved_slots:number};

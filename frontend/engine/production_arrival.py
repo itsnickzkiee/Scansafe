@@ -30,13 +30,13 @@ class Admission:
 
 ADMISSION=Admission()
 
-def handle(method,path,headers,read_body,env=None,factory=make_request_service,admission=ADMISSION):
+def handle(method,path,headers,read_body,env=None,factory=make_request_service,admission=ADMISSION,*,paths=PATHS,parser=parse_request):
     e=os.environ if env is None else env
     def error(status,code,rescan=False):
         return status,{"ok":False,"code":code,"rescanRequired":rescan}
     if e.get("VERCEL_ENV")!="production" or e.get("SCANSAFE_ILP_ACTIVATED")!="true":
         return error(503,"BACKEND_UNAVAILABLE")
-    if path not in PATHS:return error(404,"NOT_FOUND")
+    if path not in paths:return error(404,"NOT_FOUND")
     if method!="POST":return error(405,"METHOD_NOT_ALLOWED")
     if headers.get("Host")!=HOST or headers.get("Origin")!="https://"+HOST or headers.get("Sec-Fetch-Site")=="cross-site":
         return error(403,"ORIGIN_DENIED")
@@ -55,7 +55,7 @@ def handle(method,path,headers,read_body,env=None,factory=make_request_service,a
     try:
         body=read_body(int(n))
         if len(body)!=int(n):return error(400,"INVALID_REQUEST")
-        parse_request(body)
+        parser(body)
         return factory(e).handle(auth,body)
     except ServiceError as exc:
         return error(exc.status,exc.code)

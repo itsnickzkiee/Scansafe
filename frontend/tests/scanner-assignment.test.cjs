@@ -1,10 +1,10 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const ts=require('typescript'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-function load(name,backend,spaces=async()=>[]){
+function load(name,backend,spaces=async()=>[],globals={}){
  const compiled=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/services/'+name+'.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const module={exports:{}};
- vm.runInNewContext(compiled,{module,exports:module.exports,require:n=>{assert.equal(n,'./supabase');return {backend:()=>backend,readSpaces:spaces}}});
+ vm.runInNewContext(compiled,{...globals,module,exports:module.exports,require:n=>{assert.equal(n,'./supabase');return {backend:()=>backend,readSpaces:spaces}}});
  return module.exports;
 }
 function scanMock(reply){const calls=[];return {calls,s:load('scanner',{rpc:async(n,a)=>{calls.push([n,a]);return reply(n,a)}})}}
@@ -89,7 +89,7 @@ test('production refuses legacy recommendation and automatic legacy writer',asyn
  const calls=[];
  const s=load('assignment',{rpc:async(n)=>{calls.push(n);return {data:{algorithm:'GBEAA',recommended:true,group_id:7,group_size:2,requires_accessibility:false,space_id:1},error:null}}});
  await assert.rejects(s.recommend(7,'production'),/ILP recommendation could not be confirmed/);
- await assert.rejects(s.assign(7,'auto',undefined,'production'),/verified arrival confirmation/);
+ await assert.rejects(s.assign(7,'auto',undefined,'production'),/reviewed ILP reservation required/);
  assert.deepEqual(calls,['ilp_recommend_space']);
 });
 test('production reviewed manual assignment uses exact ILP recommendation and existing guarded override',async()=>{
@@ -98,4 +98,25 @@ test('production reviewed manual assignment uses exact ILP recommendation and ex
  const s=load('assignment',{rpc:async(n)=>{calls.push(n);if(n==='get_scansafe_allocation_eligible_groups')return {data:[{group_id:7,group_size:2,full_name:'Fixture',approval_status:'approved',current_status:'registered'}],error:null};if(n==='ilp_recommend_space')return {data:rec,error:null};return {data:{assigned:true,group_id:7,assignment_id:4,space_id:1,recommended_space_id:1,override_flag:true},error:null}}});
  await s.assign(7,'manual',{space:{space_id:1,capacity:8,current_occupancy:1,status:'available',is_primary:true},recommendation:rec,reason:'Fixture review',confirmed:true},'production');
  assert.deepEqual(calls,['get_scansafe_allocation_eligible_groups','ilp_recommend_space','assign_scansafe_reviewed_manual']);
+});
+function reservationMock({wrongReceipt={},changed=false}={}){
+ const calls=[],requests=[];
+ const rec={algorithm:'ILP',recommendation_method:'exact_single_household_objective',solver_version:'14C.2',reservations_changed:false,recommended:true,group_id:7,group_size:2,operation_id:2,requires_accessibility:false,space_id:1};
+ const receipt={ok:true,code:'RESERVATION_CONFIRMED',algorithm:'ILP',purpose:'reservation_only',assigned:true,group_id:7,operation_id:2,space_id:1,reserved_capacity:2,recorded_count:0,assignment_id:4,...wrongReceipt};
+ const globals={location:{origin:'https://scansafe-evacuation-system.vercel.app'},AbortController,setTimeout,clearTimeout,fetch:async(url,opts)=>{requests.push([url,JSON.parse(opts.body)]);return {status:200,url,redirected:false,headers:{get:()=> 'application/json'},text:async()=>JSON.stringify(receipt)}}};
+ const sb={auth:{getSession:async()=>({data:{session:{user:{id:'fixture'},access_token:'fixture.token'}},error:null})},rpc:async(n,a)=>{calls.push(n);if(n==='get_scansafe_allocation_eligible_groups')return {data:[{group_id:7,group_size:2,full_name:'Fixture',approval_status:'approved',current_status:'registered'}],error:null};if(n==='ilp_recommend_space')return {data:{...rec,space_id:changed?2:1},error:null};if(n==='get_scansafe_release_review')return {data:{viewer_id:'fixture',group_id:7,operation_id:2,space_id:1,space_name:'Room',space_code:'A1',reserved_slots:2,assignment_id:4},error:null};throw Error('unexpected legacy writer')}};
+ return {s:load('assignment',sb,async()=>[],globals),rec,calls,requests};
+}
+test('production automatic reservation posts only reviewed IDs, confirms zero attendance and refreshes',async()=>{
+ const {s,rec,calls,requests}=reservationMock();const d=await s.assign(7,'auto',undefined,'production',rec);assert.equal(d.recorded_count,0);
+ assert.deepEqual(requests,[['https://scansafe-evacuation-system.vercel.app/v1/ilp/reservation',{groupId:7,operationId:2,spaceId:1,groupSize:2}]]);
+ assert.deepEqual(calls,['get_scansafe_allocation_eligible_groups','ilp_recommend_space','get_scansafe_release_review']);
+});
+test('changed recommendation refuses reservation request',async()=>{
+ const {s,rec,requests}=reservationMock({changed:true});await assert.rejects(s.assign(7,'auto',undefined,'production',rec),/Recommendation changed/);assert.equal(requests.length,0);
+});
+test('reservation receipt with attendance or wrong destination rejected without fallback',async()=>{
+ for(const wrongReceipt of [{recorded_count:1},{space_id:9},{operation_id:3}]){
+  const {s,rec,requests,calls}=reservationMock({wrongReceipt});await assert.rejects(s.assign(7,'auto',undefined,'production',rec),/No automatic fallback/);assert.equal(requests.length,1);assert.deepEqual(calls,['get_scansafe_allocation_eligible_groups','ilp_recommend_space']);
+ }
 });

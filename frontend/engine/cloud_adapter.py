@@ -102,8 +102,21 @@ class CloudBackend:
         return self._call(actor, (barcode, review, [uuid.UUID(p) for p in people], revision, None if dest is None else int(dest), version),
             "select scansafe_private.ilp_service_commit(%s::uuid,%s::uuid,%s::text,%s::text,%s::uuid[],%s::text,%s::bigint,%s::text)", timeout)
 
+    def reservation_snapshot(self,actor,group,op,reviewed,timeout):
+        return self._call(actor,(group,op,reviewed),
+            "select scansafe_private.ilp_service_reservation_snapshot(%s::uuid,%s::uuid,%s::bigint,%s::bigint,%s::bigint)",timeout)
+
+    def reservation_commit(self,actor,group,op,reviewed,revision,dest,version,timeout):
+        return self._call(actor,(group,op,reviewed,revision,dest,version),
+            "select scansafe_private.ilp_service_reservation_commit(%s::uuid,%s::uuid,%s::bigint,%s::bigint,%s::bigint,%s::text,%s::bigint,%s::text)",timeout)
+
 def make_request_service(env=None):
     e = os.environ if env is None else env
     identity = SessionIdentity(e.get("SCANSAFE_ILP_PRODUCTION_PUBLISHABLE_KEY"))
     backend = CloudBackend(identity, e)
     return ArrivalService(identity, backend)
+def make_reservation_service(env=None):
+    from .reservation_service import ReservationService
+    e=os.environ if env is None else env
+    identity=SessionIdentity(e.get("SCANSAFE_ILP_PRODUCTION_PUBLISHABLE_KEY"))
+    return ReservationService(identity,CloudBackend(identity,e))

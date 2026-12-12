@@ -1,0 +1,9 @@
+# Phase 14H.4.2 — reservation API integration candidate
+
+Prepared source integration for the existing Accommodation panel. Existing live GBEAA workflow and data remain unchanged; production activation flags are unset. No new project, paid infrastructure or testing interface.
+
+- /v1/ilp/reservation: same-origin authenticated production-only endpoint sharing the existing request admission guard, separate strict reservation schema, actual CP-SAT reservation-only mode, independent optimum check, fresh identity checks, no retries or legacy fallback.
+- Restricted adapter uses separate fixed parameterized reservation snapshot/commit methods. The two SQL bridge definitions are candidates, not applied or granted. They reuse the existing session authorization and require the earlier reviewed reservation-only SQL candidate.
+- Accommodation panel sends only reviewed household, operation, space and household size; checks refreshed recommendation before submitting; validates zero-arrival reservation receipt and reads current reservation again. In legacy mode existing UI and calls continue unchanged.
+- Local checks: 79 frontend tests, TypeScript typecheck, 33 backend tests (7 reservation service, 6 reservation solver, 16 arrival service, 4 production route), all passed. Auth/database boundaries were mocked. No hosted API or positive live SQL transaction was tested. Per-process admission is not a global rate limiter.
+- Remaining: approved restricted production credential configuration, review and apply candidate SQL in coordinated release, real transaction and lifecycle validation, split mixed-mode and stale-client compatibility. Do not activate ILP or retire GBEAA before these gates pass. No production credential provisioning attempted.
