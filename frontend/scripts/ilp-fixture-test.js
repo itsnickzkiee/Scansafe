@@ -147,6 +147,7 @@ function renderLifecycle(staff){
  $("departAll").disabled=!reviewed||lifecycle?.step!=="depart"||!$("lifecycleReason").value.trim();
  $("releaseReviewed").disabled=!reviewed||lifecycle?.step!=="release"||!$("lifecycleReason").value.trim();
  $("readmitReviewed").disabled=!reviewed||lifecycle?.step!=="readmit";
+ $("reserveOnly").disabled=!reviewed||lifecycle?.step!=="reserve";
 }
 function lifecyclePacket(d){
  if(session?.email!==STAFF||d?.viewer_id!==session.id||d.valid!==true||d.group_id!==1||d.group_size!==5||!Number.isSafeInteger(d.operation_id)||!/^[a-f0-9]{32}$/.test(d.review_token??""))throw Error("Verified staging household required.");
@@ -168,7 +169,12 @@ async function loadLifecycleStatus(){
   const r=await rpc("get_scansafe_release_review",{p_group_id:d.group_id});
   if(r.viewer_id!==session.id||r.group_id!==d.group_id||r.operation_id!==d.operation_id||r.space_id!==d.space_id||r.reserved_slots!==5||!Number.isSafeInteger(r.assignment_id))throw Error("Release review mismatch.");
   lifecycle={step:"release",packet:d,review:r};$("lifecycleDetails").textContent="All five departed; five slots still reserved. Review release to restore capacity.";
- }else if(d.reserved_capacity===0&&present.length===0){$("lifecycleDetails").textContent="No active reservation. Await authenticated reservation-only validation.";}
+ }else if(d.reserved_capacity===0&&d.members.every(m=>m.arrived_at==null&&m.departed_at==null)){
+  lifecycle={step:"reserve",packet:d};
+  $("lifecycleDetails").textContent="No active reservation or attendance. Review fictional TEST-WHOLE (5 slots); live recommendation and suitability will be checked by the server.";
+ }else if(d.reserved_capacity===5&&d.members.every(m=>m.arrived_at==null&&m.departed_at==null)){
+  $("lifecycleDetails").textContent="Five reserved; zero arrivals. Reservation-only state recorded. Do not repeat.";
+ }
  else throw Error("Unexpected lifecycle state. Request database verification.");
 }
 $("loadLifecycle").addEventListener("click",()=>action(async()=>{if(session?.email!==STAFF)throw Error("Staff fixture required");completed=true;clearArrival();await loadLifecycleStatus();say("Lifecycle status loaded. Review the available action.");}));
@@ -198,4 +204,18 @@ $("readmitReviewed").addEventListener("click",()=>action(async()=>{
  if(d.readmission_confirmed!==true||d.reserved_capacity!==0||d.mode!=="members")throw Error("Readmission receipt not confirmed. Do not retry; reload status.");
  await loadLifecycleStatus();
  say("PASS: Verified readmission confirmed without an arrival or reservation. Ask for database verification.");
+}));
+$("reserveOnly").addEventListener("click",()=>action(async()=>{
+ if(session?.email!==STAFF||lifecycle?.step!=="reserve"||!$("lifecycleConfirmed").checked)throw Error("Explicit fixture review required.");
+ const s=lifecycle;clearLifecycle();
+ const fresh=lifecyclePacket(await rpc("lookup_scansafe_household_attendance",{p_barcode_value:lifecycleBarcode}));
+ if(fresh.mode!=="members"||fresh.operation_id!==s.packet.operation_id||fresh.review_token!==s.packet.review_token||fresh.reserved_capacity!==0||!Array.isArray(fresh.members)||fresh.members.length!==5||fresh.members.some(m=>m.arrived_at!=null||m.departed_at!=null))throw Error("Fixture changed. Reload status.");
+ const request={groupId:1,operationId:fresh.operation_id,spaceId:2,groupSize:5};
+ const res=await fetch("/v1/ilp/reservation",{method:"POST",headers:{Authorization:"Bearer "+session.token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(request),cache:"no-store",redirect:"error",credentials:"same-origin"});
+ const d=await res.json();
+ if(res.status!==200||d.ok!==true||d.code!=="RESERVATION_CONFIRMED"||d.algorithm!=="ILP"||d.purpose!=="reservation_only"||d.assigned!==true||d.group_id!==1||d.operation_id!==request.operationId||d.space_id!==2||d.reserved_capacity!==5||d.recorded_count!==0||!Number.isSafeInteger(d.assignment_id))throw Error("Reservation not confirmed ("+String(d.code??res.status)+"). Do not retry; request verification.");
+ const after=lifecyclePacket(await rpc("lookup_scansafe_household_attendance",{p_barcode_value:lifecycleBarcode}));
+ if(after.mode!=="members"||after.operation_id!==request.operationId||after.space_id!==2||after.reserved_capacity!==5||!Array.isArray(after.members)||after.members.length!==5||after.members.some(m=>m.arrived_at!=null||m.departed_at!=null))throw Error("Receipt received but refreshed state not confirmed. Do not retry.");
+ await loadLifecycleStatus();
+ say("PASS: Authenticated ILP reservation confirmed: five reserved slots, zero arrivals. Request database verification before any other action.");
 }));
