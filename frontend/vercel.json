@@ -11,7 +11,11 @@
                       "api/ilp-db-health.py":  {
                                                    "maxDuration":  15,
                                                    "includeFiles":  "engine/**"
-                                               }
+                                               },
+                      "api/ilp-arrival.py":  {
+                                                 "maxDuration":  15,
+                                                 "includeFiles":  "engine/**"
+                                             }
                   },
     "headers":  [
                     {
@@ -31,5 +35,11 @@
                                         }
                                     ]
                     }
-                ]
+                ],
+    "rewrites":  [
+                     {
+                         "destination":  "/api/ilp-arrival",
+                         "source":  "/v1/ilp/arrival"
+                     }
+                 ]
 }

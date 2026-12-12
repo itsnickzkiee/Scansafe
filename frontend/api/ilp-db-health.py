@@ -15,7 +15,7 @@ class handler(BaseHTTPRequestHandler):
         if self.command!="HEAD":
             self.wfile.write(raw)
     def do_GET(self):
-        if self.path not in ("/api/ilp-db-health","/api/ilp-db-health/"):
+        if self.path.removesuffix("?utm_source=chatgpt.com") not in ("/api/ilp-db-health","/api/ilp-db-health/"):
             return self.reply(404,{"code":"NOT_FOUND"})
         self.reply(*probe())
     def reject(self):

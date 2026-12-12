@@ -50,7 +50,7 @@ class handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(encoded)
     def do_GET(self):
-        if self.path not in ("/api/ilp-health", "/api/ilp-health/"):
+        if self.path.removesuffix("?utm_source=chatgpt.com") not in ("/api/ilp-health", "/api/ilp-health/"):
             return self.respond(404, {"ok": False, "code": "NOT_FOUND"})
         status, payload = smoke()
         self.respond(status, payload)
