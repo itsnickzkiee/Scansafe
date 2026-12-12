@@ -1,0 +1,11 @@
+# Phase 14H.4 — automatic reservation-only compatibility
+
+Prepared to preserve the existing Accommodation panel automatic reservation workflow without treating a reservation as attendance. No activation, production SQL write, credential changes, or UI changes occurred.
+
+The existing CP-SAT implementation supports a strictly separate reservation_only option: exactly one eligible household, arrivals=0. Default arrival validation still requires at least one person. The subprocess supervisor forwards the explicit option; the existing ArrivalService does not enable it. Full household capacity, accessibility, primary/overflow preference and deterministic ties remain. The arrival objective is zero; household coverage still prefers a feasible placement. No fallback to GBEAA.
+
+New owner-only phase14h-reservation-only-candidate.sql defines a reviewed reservation snapshot and commit for an unassigned approved verified household. It requires the existing proposed ILP advisory helper, expected operation and space, matching revision, independent exact optimality check, global lock and capacity reconciliation. It creates a full reservation with zero recorded arrivals and uses the existing assignment trigger for the stay. Rejects split occupancy until mixed-mode commit support is established. No public/service grants or runtime route added. SQL is a candidate, not applied or database-executed. Existing attendance trigger definitions inspected on actual production read-only: active assignment creation creates/updates assigned stay without setting checked_in_at.
+
+Tests: 6 reservation-only solver/supervisor tests, 16 arrival service regression tests and 4 production arrival guard tests, all passed locally (26 total). No actual production reservation or transaction was attempted.
+
+Remaining work: secure production credential via authorized account controls (prior automation blocked); restricted reservation service adapter and endpoint, UI integration with reviewed recommendation/operation and confirmed zero-arrival receipt, SQL lifecycle validation, mixed-mode split, legacy-client and cross-operation readmission coverage. Do not enable the production flags or retire legacy functions until verified. No new user-facing Test Mode.

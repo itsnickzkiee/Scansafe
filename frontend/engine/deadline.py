@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-def supervised_solve(snapshot, deadline_ms=3000):
+def supervised_solve(snapshot, deadline_ms=3000, *, reservation_only=False):
     started=time.monotonic()
     def fail(status,reason):
         return dict(status=status,reason=reason,autoCommitEligible=False,
@@ -13,7 +13,7 @@ def supervised_solve(snapshot, deadline_ms=3000):
     if type(deadline_ms) is not int or not 1<=deadline_ms<=30000:
         return fail("INVALID_INPUT","Invalid outer deadline")
     try:
-        payload=json.dumps({"snapshot":snapshot,"timeLimitMs":deadline_ms},allow_nan=False).encode()
+        payload=json.dumps({"snapshot":snapshot,"timeLimitMs":deadline_ms,"reservationOnly":reservation_only},allow_nan=False).encode()
     except (TypeError,ValueError):
         return fail("INVALID_INPUT","Invalid request encoding")
     if len(payload)>2_000_000:
