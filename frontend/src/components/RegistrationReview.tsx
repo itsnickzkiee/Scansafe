@@ -1,3 +1,4 @@
+import {confirmAction} from '../services/actionDialog';
 ﻿import {ReconciliationPanel} from './ReconciliationPanel';
 import {StaffContactRecovery} from './ContactRecoveryPanel';
 import { useEffect,useState } from 'react';
@@ -24,7 +25,7 @@ export function RegistrationReview({row,canDecide,onClose,onChanged}:{row:Record
  const pending=canDecide&&review?.evacuee.approval_status==='pending';
  async function submit(action:'approve'|'reject'){
  if(busy||decisionError||!packet||!pending||(action==='approve'&&!verified)||(action==='reject'&&(!history||!issues.length||(issues.includes('other')&&!note.trim()))))return;
- if(!window.confirm((action==='approve'?'Approve and request barcode issuance for ':'Reject with correction reasons for ')+r.full_name+'? This updates the existing database.'))return;
+ if(!(await confirmAction((action==='approve'?'Approve and request barcode issuance for ':'Reject with correction reasons for ')+r.full_name+'? This updates the existing database.')))return;
  B(true);DE('');try{const msg=await decideVerified(packet,action,checks,issues,note);onChanged(msg)}catch(e){DE(e instanceof Error?e.message:'Decision could not be confirmed. Reopen this record.')}finally{B(false)}
  }
  const fields:[string,unknown][]=[['Registration code',r.registration_code],['Email',r.email],['Age',r.age],['Gender',r.gender],['Group size',review?.group?.group_size??r.group_size],['Contact number',r.contact_number??r.phone],['Emergency contact',r.emergency_contact],['Address',[r.address,r.barangay,r.city].filter(Boolean).join(', ')],['Coverage',coverage(r)],['Special needs',review?.needs?.length?review.needs.map(n=>[n.need_type,n.description].filter(Boolean).join(': ')).join('; '):r.needs_summary],['Accessibility required',r.accessibility_required===undefined?null:r.accessibility_required?'Yes':'No'],['Valid ID type',r.valid_id_type],['Valid ID number',r.valid_id_number],['Stay status',r.current_status],['Submitted',r.registered_at?new Date(r.registered_at).toLocaleString():null]];

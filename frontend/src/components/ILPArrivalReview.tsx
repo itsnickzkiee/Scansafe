@@ -1,3 +1,4 @@
+import {confirmAction} from '../services/actionDialog';
 import {useRef,useState} from 'react';
 import {AlertCircle,CheckCircle2,MapPin,ScanBarcode,ShieldCheck,Users,RefreshCw} from 'lucide-react';
 import type {HouseholdLookup} from '../services/householdAttendance';
@@ -13,7 +14,7 @@ export function ILPArrivalReview({barcode,initial,transport,lookup,layout}:Props
  let eligible=false;
  try{makeILPRequest(barcode,packet,selected);eligible=true}catch{/* invalid selection cannot submit */}
  async function confirm(){
-  if(lock.current||outcome||!eligible||!window.confirm('Confirm only the '+selected.length+' physically present member(s)? The full household size will be reserved if a suitable space is found.'))return;
+  if(lock.current||outcome||!eligible||!(await confirmAction('Confirm only the '+selected.length+' physically present member(s)? The full household size will be reserved if a suitable space is found.')))return;
   lock.current=true;B(true);
   try{const result=await submitILPArrival(barcode,packet,selected,transport,lookup);O(result);S([]);if(result.kind==='confirmed')P(result.packet)}
   finally{lock.current=false;B(false)}

@@ -1,7 +1,9 @@
+import {showNotice,confirmAction,cancelPendingDialogs} from './services/actionDialog';
+import {ActionDialogHost} from './components/ActionDialogHost';
 import {revokePushBeforeExit,observePushAccount} from './services/nativePushStage';
 import {clearBrowserQueue,isolateBrowserQueue} from './services/pendingScanStorage';
 import {ConnectionNotice} from './components/ConnectionNotice';
-import { useEffect,useState,Component,lazy,Suspense,type ReactNode } from 'react';
+import { useEffect,useState,useRef,Component,lazy,Suspense,type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -10,7 +12,7 @@ import ConnectionDiagnostics from './components/ConnectionDiagnostics';
 import { clearRequests } from './services/requestDiagnostics';
 import { LoadingScreen,ModuleSkeleton } from './components/LoadingScreen';
 import { Login } from './pages/Auth';
-import { PublicSignup,SignupContinuation } from './pages/RegistrationForm';
+import { PublicSignup,SignupContinuation,clearSignupDraft } from './pages/RegistrationForm';
 const PublicPortal = lazy(() => import("./pages/modules/PublicPortal"));
 import { recoverRegistration } from './services/evacuee';
 const Dashboard = lazy(() => import('./pages/modules/Dashboard'));
@@ -42,14 +44,15 @@ function App(){
  supabase.auth.getSession().then(({data,error})=>{if(active&&!changed){if(error){setError('Unable to restore the session. Sign in again.');setSession(null)}else setSession(data.session)}}).catch(()=>{if(active&&!changed)setSession(null)});
  return()=>{active=false;subscription.unsubscribe()};
  },[]);
- const userId=session?.user.id;
+ const userId=session?.user.id;const exiting=useRef(false);
+ useEffect(()=>{cancelPendingDialogs()},[userId]);
  useEffect(()=>{if(session!==undefined)isolateBrowserQueue(userId??null);},[userId,session===undefined]);
- useEffect(()=>{if(session!==undefined)void observePushAccount(userId??null).catch(()=>{window.alert('Previous push enrollment cleanup was not confirmed. Review Android notification settings before enabling push on this account.')});},[userId,session===undefined]);
+ useEffect(()=>{if(session!==undefined)void observePushAccount(userId??null).catch(async ()=>{(await showNotice('Previous push enrollment cleanup was not confirmed. Review Android notification settings before enabling push on this account.'))});},[userId,session===undefined]);
  useEffect(()=>{if(profile&&!["admin","staff"].includes(profile.role))clearBrowserQueue()},[profile?.role]);
  // Refresh the live role of an active or suspended staff account. The database remains authoritative.
  useEffect(()=>{if(!userId||!profile||profile.id!==userId||!["staff","suspended_staff"].includes(profile.role))return;let active=true,busy=false;const review=async()=>{if(!active||busy||!navigator.onLine||document.hidden)return;busy=true;try{const fresh=await readProfile(userId);if(active&&fresh.role!==profile.role)setProfile(fresh)}catch{/* Operational RPCs enforce the live role; offline access cannot authorize writes. */}finally{busy=false}};const t=window.setInterval(()=>void review(),15000);const focus=()=>void review();window.addEventListener("focus",focus);window.addEventListener("online",focus);document.addEventListener("visibilitychange",focus);return()=>{active=false;window.clearInterval(t);window.removeEventListener("focus",focus);window.removeEventListener("online",focus);document.removeEventListener("visibilitychange",focus)}},[userId,profile?.id,profile?.role]);
  useEffect(()=>{let active=true;clearRequests();setProfile(null);setError('');if(userId)readProfile(userId).then(p=>{if(active)setProfile(p)}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Unable to load account')});return()=>{active=false}},[userId,retry]);
- async function exit(){clearBrowserQueue();try{if(userId&&profile?.role==="evacuee"){try{await revokePushBeforeExit(userId)}catch{window.alert("Push revocation was not fully confirmed. Disable ScanSafe notifications in Android settings and reconnect to review. Sign-out will continue.")}}const {error}=await backend().auth.signOut({scope:'local'});if(error)throw error;setSession(null);setProfile(null)}catch{setError('Sign-out failed. Try again.');}}
+ async function exit(){if(exiting.current)return;exiting.current=true;try{if(!await confirmAction('Sign out of your ScanSafe account?',{title:'Sign out?',confirmLabel:'Sign out',tone:'danger'}))return;const current=await backend().auth.getSession();if(current.error||current.data.session?.user.id!==userId)throw Error('Account changed.');clearBrowserQueue();if(userId&&profile?.role==="evacuee"){try{await revokePushBeforeExit(userId)}catch{(await showNotice("Push revocation was not fully confirmed. Disable ScanSafe notifications in Android settings and reconnect to review. Sign-out will continue."))}}const {error}=await backend().auth.signOut({scope:'local'});if(error)throw error;clearSignupDraft();setSession(null);setProfile(null)}catch{setError('Sign-out failed. Try again.');await showNotice('Sign-out could not be confirmed. Please try again.',{title:'Sign-out unsuccessful',tone:'warning'})}finally{exiting.current=false}}
  if(!ready)return <LoadingScreen onComplete={()=>setReady(true)}/>;
  if(session===undefined)return <section className="panel" role="status">Restoring your session...</section>;
  if(session&&(!profile||profile.id!==session.user.id))return <section className="panel" role={error?'alert':'status'}>{error||'Loading your ScanSafe account...'} {error&&<button onClick={()=>setRetry(v=>v+1)}>Retry</button>} {error&&session.user.user_metadata?.role==="evacuee"&&<button onClick={async()=>{try{await recoverRegistration();setRetry(v=>v+1)}catch(e){setError(e instanceof Error?e.message:"Recovery unavailable")}}}>Recover registration link</button>} <button onClick={()=>void exit()}>Sign out</button></section>;
@@ -75,7 +78,7 @@ class StartupError extends Component<{children:ReactNode},{failed:boolean}>{
  componentDidCatch(error:Error){console.error('ScanSafe startup render error:',error)}
  render(){return this.state.failed?<main><section className="panel" role="alert"><h1>ScanSafe could not open</h1><p>A frontend error interrupted startup. Reload the page or return to sign in.</p><button onClick={()=>{window.location.hash='/';window.location.reload()}}>Return to sign in</button> <button onClick={()=>window.location.reload()}>Reload</button></section></main>:this.props.children}
 }
-createRoot(document.getElementById('root')!).render(<StartupError><ConnectionNotice/><App/></StartupError>);
+createRoot(document.getElementById('root')!).render(<><ActionDialogHost/><StartupError><ConnectionNotice/><App/></StartupError></>);
 
 
 

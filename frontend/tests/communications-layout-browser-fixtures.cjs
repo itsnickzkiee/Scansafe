@@ -11,7 +11,7 @@ const bootstrap=()=>{
  const jwt=enc({alg:'HS256',typ:'JWT'})+'.'+enc({sub:uid,role:'authenticated',exp:Math.floor(Date.now()/1000)+3600})+'.fixture';
  if(role==='guest')localStorage.removeItem('scansafe-react-auth');
  else localStorage.setItem('scansafe-react-auth',JSON.stringify({access_token:jwt,refresh_token:'fixture',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user}));
- const original=window.fetch.bind(window);window.confirm=()=>true;
+ const original=window.fetch.bind(window);window.confirm=()=>true;new MutationObserver(()=>{const b=document.querySelector('.ss-action-dialog[open] .ss-action-confirm');if(b&&!b.disabled)b.click()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  const calls={};window.fixtureCalls=calls;
  const note={notification_id:99,title:'Fixture bulletin',message:'Fixture notice',category:'announcement',notification_level:'info',created_at:'2026-12-05T00:00:00Z',is_read:true};
  const maps={get_my_profile:{id:uid,role,full_name:'Fixture '+role},current_user_role:role,is_staff:['admin','staff'].includes(role),get_scansafe_notification_center:{owner_id:uid,items:[note],unread_count:0,total_count:1,pending_ack_count:0},get_scansafe_announcement_tracking:{viewer_id:uid,publications:[{notification_id:99,title:note.title,audience:'evacuees',notification_level:'info',intended_count:1,opened_count:1,acknowledged_count:0,requires_ack:false}]},get_scansafe_announcement_sms_monitor:{owner_id:uid,dispatch_enabled:true,counts:{},jobs:[]},get_scansafe_announcement_push_monitor:{owner_id:uid,dispatch_enabled:false,enrolled_devices:0,counts:{},jobs:[]},get_scansafe_sms_dashboard:{viewer_id:uid,jobs:[],summary:{total:0,counts:{},as_of:'2026-12-08T05:30:00Z'}}};
@@ -69,7 +69,7 @@ const server=http.createServer((req,res)=>{
   console.log((ok?'PASS':'FAIL')+' control '+name+(ok?'':' | expected '+expected));ok?passed++:failed++;
  };
  await send('Emulation.setDeviceMetricsOverride',{width:1366,height:768,deviceScaleFactor:1,mobile:false});
- await check('admin','/app/announcements','Announcement SMS broadcast');
+ await check('admin','/app/announcements','Publish announcement with SMS');
  const run=async(name,action,predicate)=>{await evaluate(action);let ok=false;for(let i=0;i<35;i++){await sleep(150);ok=await evaluate(predicate);if(ok)break}console.log((ok?'PASS':'FAIL')+' '+name);if(!ok){console.log(await evaluate('JSON.stringify({calls:window.fixtureCalls,width:innerWidth,scroll:document.documentElement.scrollWidth,text:document.body.innerText.slice(-1700)})'));throw Error('Stop after first failing check')}passed++};
 
  for(const width of [1366,768,390,320]){

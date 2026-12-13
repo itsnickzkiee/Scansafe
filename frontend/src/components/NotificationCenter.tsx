@@ -1,3 +1,4 @@
+import {confirmAction} from '../services/actionDialog';
 import {useEffect,useState,useRef} from 'react';
 import {useNavigate,useOutletContext} from 'react-router-dom';
 import {notificationDestination,type NoticeDestination} from '../services/notificationNavigation';
@@ -36,7 +37,7 @@ export function NotificationList({state,owner,compact=false,evacuee=false,onDest
  useEffect(()=>{if(!focusId||focused.current===focusId||state.error||busy)return;const target=items.find(n=>Number(n.notification_id)===focusId);if(target){focused.current=focusId;void open(target)}},[focusId,items,state.error,busy]);
  async function acknowledge(i:Notice){
  if(lock.current||state.error||state.data?.owner_id!==owner||!i.requires_ack||i.acknowledged_at)return;
- if(!window.confirm('Confirm that you have read this alert? This does not confirm that you are safe or that any requested action has been completed.'))return;
+ if(!(await confirmAction('Confirm that you have read this alert? This does not confirm that you are safe or that any requested action has been completed.')))return;
  lock.current=true;B(true);E('');
  try{await acknowledgeNotice(i,owner);document.dispatchEvent(new Event(eventName))}
  catch(e){E(e instanceof Error?e.message:'Acknowledgment not confirmed. Check the automatically updated status before retrying.')}
@@ -46,7 +47,7 @@ export function NotificationList({state,owner,compact=false,evacuee=false,onDest
  const [bulkNote,BN]=useState('');
  async function markLoaded(){
   if(lock.current||state.error||state.data?.owner_id!==owner||!unreadLoaded.length)return;
-  if(!window.confirm('Mark '+unreadLoaded.length+' loaded notifications as read? Required alert acknowledgments remain separate.'))return;
+  if(!(await confirmAction('Mark '+unreadLoaded.length+' loaded notifications as read? Required alert acknowledgments remain separate.')))return;
   lock.current=true;B(true);BN('');let completed=0;
   try{for(const i of unreadLoaded){await markNotice(Number(i.notification_id),owner);completed++}BN(completed+' loaded notifications marked as read. Alert acknowledgments unchanged.')}
   catch{BN(completed+' read updates confirmed before an error. Remaining unread notices will update automatically.')}

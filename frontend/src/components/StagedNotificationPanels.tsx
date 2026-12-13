@@ -1,3 +1,4 @@
+import {confirmAction} from '../services/actionDialog';
 import {useCallback,useRef,useState} from 'react';
 import {Card,Table} from './UI';
 import {useMapRead} from '../hooks/useMapRead';
@@ -10,7 +11,7 @@ export function StagedDeliveryPanel({owner,active=true}:{owner:string;active?:bo
 function DeliveryPanel({owner,active}:{owner:string;active:boolean}){
  const loader=useCallback(()=>readDeliveryJobs(owner),[owner]),state=useMapRead(loader,15000,active);
  const [busy,B]=useState(false),[blocked,K]=useState(false),[msg,M]=useState('');const lock=useRef(false);
- async function send(job:DeliveryJob){if(!state.data||state.error||state.loading||busy||blocked||lock.current)return;if(!window.confirm('Dispatch exactly one reviewed staging notification? Use consenting test accounts only.'))return;
+ async function send(job:DeliveryJob){if(!state.data||state.error||state.loading||busy||blocked||lock.current)return;if(!(await confirmAction('Dispatch exactly one reviewed staging notification? Use consenting test accounts only.')))return;
  lock.current=true;B(true);M('');try{M('Recorded: '+(labels[await dispatchDelivery(owner,state.data,job,true)]??'Review outcome'))}catch{M('Dispatch not confirmed. Inspect provider and queue; do not resend automatically.')}finally{K(true);B(false);lock.current=false;state.refresh()}}
  return <Card title="Staged TextBee and FCM delivery" action={<button disabled={busy} onClick={()=>{K(false);M('');state.refresh()}}>Refresh / review</button>}>
  <p className="muted">Non-production only. Provider acceptance is not proof of handset delivery. Disabled provider flags prevent sends. One reviewed job at a time; no automatic retries.</p>
