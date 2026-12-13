@@ -39,17 +39,34 @@ export function downloadCsv(name:string,headers:string[],rows:unknown[][]){const
 
 
 
-export type AttendanceReport={viewer_id:string;date_start:string|null;date_end:string|null;timezone:'Asia/Manila';arrival_events:number;departure_events:number;distinct_arrived_people:number;days:{event_day:string;arrivals:number;departures:number}[];current_capacity:AttendanceCapacity};
+export type AttendanceEvent={visit_id:number;person_id:string;event_at:string;kind:'arrival'|'departure';group_id:number;operation_id:number;representative:string;member_name:string;relationship:string};
+export type AttendanceReport={viewer_id:string;date_start:string|null;date_end:string|null;timezone:'Asia/Manila';arrival_events:number;departure_events:number;distinct_arrived_people:number;days:{event_day:string;arrivals:number;departures:number}[];current_capacity:AttendanceCapacity;events?:AttendanceEvent[];detail_limit?:number;snapshot_at?:string};
 const nonnegative=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const validDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
-export async function readAttendanceReport(from:string,to:string):Promise<AttendanceReport>{
+export async function readAttendanceReport(from:string,to:string,detail=false):Promise<AttendanceReport>{
  if((from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to))throw Error('Invalid report dates.');
  const sb=backend(),before=await sb.auth.getSession(),uid=before.data.session?.user.id;
  if(before.error||!uid)throw Error('Sign in again.');
- const d=await rpc<AttendanceReport>('get_scansafe_attendance_report',{p_start:from||null,p_end:to||null});const after=await sb.auth.getSession();
+ const d=await rpc<AttendanceReport>(detail?'get_scansafe_attendance_report_detail':'get_scansafe_attendance_report',{p_start:from||null,p_end:to||null});const after=await sb.auth.getSession();
  const c=d?.current_capacity;
  if(after.error||after.data.session?.user.id!==uid||d?.viewer_id!==uid||d.date_start!==(from||null)||d.date_end!==(to||null)||d.timezone!=='Asia/Manila'||!nonnegative(d.arrival_events)||!nonnegative(d.departure_events)||!nonnegative(d.distinct_arrived_people)||d.distinct_arrived_people>d.arrival_events||!Array.isArray(d.days)||d.days.some((x,i)=>!validDate(x.event_day)||(from&&x.event_day<from)||(to&&x.event_day>to)||!nonnegative(x.arrivals)||!nonnegative(x.departures)||(i>0&&x.event_day<=d.days[i-1].event_day))||d.days.reduce((n,x)=>n+x.arrivals,0)!==d.arrival_events||d.days.reduce((n,x)=>n+x.departures,0)!==d.departure_events||c?.viewer_id!==uid||!Array.isArray(c.spaces)||!nonnegative(c.reserved_capacity)||!nonnegative(c.confirmed_present)||!nonnegative(c.unknown_reserved_slots)||c.spaces.some(s=>!nonnegative(s.space_id)||typeof s.space_name!=='string'||!nonnegative(s.reserved_capacity)||!nonnegative(s.confirmed_present)||!nonnegative(s.unknown_reserved_slots)||typeof s.reservation_mismatch!=='boolean'||!nonnegative(s.capacity)||(!s.reservation_mismatch&&(s.reserved_capacity>s.capacity||s.confirmed_present+s.unknown_reserved_slots>s.reserved_capacity)))||new Set(c.spaces.map(s=>s.space_id)).size!==c.spaces.length||c.spaces.reduce((n,s)=>n+s.reserved_capacity,0)!==c.reserved_capacity||c.spaces.reduce((n,s)=>n+s.confirmed_present,0)!==c.confirmed_present||c.spaces.reduce((n,s)=>n+s.unknown_reserved_slots,0)!==c.unknown_reserved_slots)throw Error('Attendance report could not be confirmed.');
+ if(detail){
+  const events=d.events,limit=d.detail_limit,total=d.arrival_events+d.departure_events;
+  const positive=(v:unknown)=>nonnegative(v)&&Number(v)>0;
+  if(limit!==1000||!d.snapshot_at||!Number.isFinite(Date.parse(d.snapshot_at))||!Array.isArray(events)||events.length!==Math.min(total,limit)||events.some(e=>!e||!positive(e.visit_id)||!positive(e.group_id)||!positive(e.operation_id)||!['arrival','departure'].includes(e.kind)||typeof e.person_id!=='string'||!e.person_id||typeof e.representative!=='string'||typeof e.member_name!=='string'||typeof e.relationship!=='string'||!Number.isFinite(Date.parse(e.event_at))||!inRange(e.event_at,from,to))||new Set(events.map(e=>e.visit_id+':'+e.kind)).size!==events.length)throw Error('Individual attendance details could not be confirmed.');
+  const dayKey=(s:string)=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(s));return ['year','month','day'].map(k=>p.find(x=>x.type===k)?.value).join('-')};
+  const byDay=new Map<string,{arrivals:number;departures:number}>();
+  for(const e of events){const k=dayKey(e.event_at),n=byDay.get(k)??{arrivals:0,departures:0};n[e.kind==='arrival'?'arrivals':'departures']++;byDay.set(k,n)}
+  if([...byDay].some(([k,n])=>!d.days.some(x=>x.event_day===k&&n.arrivals<=x.arrivals&&n.departures<=x.departures))||(total<=limit&&new Set(events.filter(e=>e.kind==='arrival').map(e=>e.person_id)).size!==d.distinct_arrived_people))throw Error('Individual event totals do not match attendance summary.');
+ }
  return d;
+}
+export const attendanceExportHeaders=['Section','Metric / household','Member / value','Relationship','Operation','Date / recorded time (Asia/Manila)','Arrival events','Departure events','Event type','Member reference'];
+export function attendanceExportRows(d:AttendanceReport):unknown[][]{
+ const rows:unknown[][]=[['Report context','Period start',d.date_start??'All earlier dates'],['Report context','Period end',d.date_end??'All later dates'],['Report context','Snapshot timestamp',d.snapshot_at??'Not recorded'],['Summary','Recorded arrival events',d.arrival_events],['Summary','Recorded departure events',d.departure_events],['Summary','Distinct people arriving',d.distinct_arrived_people],['Report context','Detailed events included',d.events?.length??0],['Report context','Total matching events',d.arrival_events+d.departure_events],['Report context','Detail coverage',(d.events?.length??0)<d.arrival_events+d.departure_events?'Latest 1000 only; narrow date filters for more detail':'All matching events']];
+ for(const x of d.days)rows.push(['Daily counts','','','','',x.event_day,x.arrivals,x.departures]);
+ for(const e of d.events??[])rows.push(['Individual event',e.representative+' / Household #'+e.group_id,e.member_name,e.relationship,e.operation_id,new Date(e.event_at).toLocaleString('en-PH',{timeZone:'Asia/Manila',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'}),'','',e.kind==='arrival'?'Check-in / re-entry':'Recorded departure',e.person_id.slice(0,8)]);
+ return rows.map(row=>Array.from({length:attendanceExportHeaders.length},(_,i)=>row[i]??''));
 }
 export async function logExportFilters(report:string,format:'csv'|'pdf',from:string,to:string,shelter:string,snapshot:boolean){
  if((from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to)||(snapshot&&(from||to)))throw Error('Invalid report filters.');
