@@ -1,7 +1,7 @@
 import './admin-refine.css';
 import {ReliefOperationsPanel} from '../../components/ReliefOperationsPanel';
-import {useState,useRef} from 'react';
-import {Link} from 'react-router-dom';
+import {useState,useRef,useEffect} from 'react';
+import {Link,useLocation} from 'react-router-dom';
 import {ClipboardList,Clock,AlertCircle,CheckCircle2,Eye,ArrowRight,Package,MapPin} from 'lucide-react';
 import {Badge,Card,Drawer,Table} from '../../components/UI';
 import {readNeeds,updateNeed,needStatuses,needDisplayStatuses,needDisplayStatus,needDisplayLabel,needHistoryLabel,transitions,needRecipientLabel,reviewNeedPriority,effectiveNeedPriority,needPriorityRank,operationalPriorities,readNeedStaffOptions,assignNeedStaff,recordNeedFulfillment,remainingNeed,canProcessNeed,type OperationalPriority,type NeedRecord,type NeedStatus} from '../../services/operations';
@@ -37,6 +37,8 @@ export default function Needs(){
  const {data,error,loading,refresh,updated}=useMapRead(readNeeds,3000);
  const [q,Q]=useState(''),[s,S]=useState(''),[category,C]=useState(''),[urgency,U]=useState(''),[space,P]=useState(''),[selected,D]=useState<NeedRecord|null>(null),[message,M]=useState(''),[page,G]=useState(1);
  const all=data?.requests??[],urgentOpen=all.filter(r=>effectiveNeedPriority(r)==='urgent'&&!terminal(r.status)).length;
+ const loc=useLocation(),handled=useRef('');
+ useEffect(()=>{const id=Number(new URLSearchParams(loc.search).get('request'));if(!Number.isSafeInteger(id)||id<=0||handled.current===loc.key||error||!data)return;handled.current=loc.key;const target=data.requests.find(r=>Number(r.request_id)===id);if(target){Q('');S('');C('');U('');P('');G(1);D(target)}else M('The linked request is not available in your current queue.')},[loc.key,loc.search,data,error]);
  const rows=all.filter(r=>[r.request_id,r.full_name,r.recipient_name,r.recipient_relationship,needRecipientLabel(r),r.assigned_staff_name,r.notes,r.space_name,r.space_code,r.current_assignment?.space_code,...r.items.map(i=>i.item_name)].join(' ').toLowerCase().includes(q.trim().toLowerCase())&&(!s||needDisplayStatus(r)===s||(s==='urgent_open'&&effectiveNeedPriority(r)==='urgent'&&!terminal(r.status)))&&(!category||r.items.some(i=>i.category===category))&&(!urgency||(urgency==="unreviewed"?r.staff_priority==null:urgency==="reported_urgent"?r.priority==="urgent":effectiveNeedPriority(r)===urgency))&&(!space||(r.current_assignment?.space_code??r.space_code)===space)).sort((a,b)=>Number(terminal(a.status))-Number(terminal(b.status))||(!terminal(a.status)&&!terminal(b.status)?needPriorityRank(b)-needPriorityRank(a)||Number(a.staff_priority!=null)-Number(b.staff_priority!=null)||Date.parse(a.created_at)-Date.parse(b.created_at):0)||Date.parse(b.created_at)-Date.parse(a.created_at));
  const stats=[['Total requests',all.length,'',ClipboardList,'blue'],['Pending',all.filter(r=>r.status==='pending').length,'pending',Clock,'amber'],['Urgent open',urgentOpen,'urgent_open',AlertCircle,'red'],['Provided',all.filter(r=>needDisplayStatus(r)==='provided').length,'provided',CheckCircle2,'green'],['Delivered',all.filter(r=>needDisplayStatus(r)==='delivered').length,'delivered',CheckCircle2,'green']] as const;
  const totalPages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,totalPages);

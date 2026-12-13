@@ -1,7 +1,7 @@
 import './admin-refine.css';
 import {readPendingCorrections} from '../../services/contactRecovery';
-import {useState} from 'react';
-import {Link} from 'react-router-dom';
+import {useEffect,useRef,useState} from 'react';
+import {Link,useLocation} from 'react-router-dom';
 import {ClipboardList,Clock,CheckCircle2,AlertCircle,RefreshCw,Eye,ArrowRight} from 'lucide-react';
 import {Badge,Card,Filter,Table} from '../../components/UI';
 import {RegistrationReview} from '../../components/RegistrationReview';
@@ -13,6 +13,8 @@ export default function Registrations({canDecide}:{canDecide:boolean}){
  const [query,Q]=useState(''),[status,S]=useState(''),[selected,D]=useState<RecordRow|null>(null),[result,R]=useState(''),[page,P]=useState(1);
  const corrections=useMapRead(readPendingCorrections,15000);
  const all=data?.rows??[];
+ const loc=useLocation(),handled=useRef('');
+ useEffect(()=>{const code=new URLSearchParams(loc.search).get('code');if(!code||handled.current===loc.key||error||!data)return;handled.current=loc.key;const target=data.rows.find(r=>r.registration_code===code);if(target){Q('');S('');P(1);D(target)}else R('The linked registration is not available in your current records.')},[loc.key,loc.search,data,error]);
  const count=(s:string)=>all.filter(r=>r.approval_status===s).length;
  const rows=all.filter(r=>[r.registration_code,r.full_name,r.address,r.barangay,r.city,coverage(r)].join(' ').toLowerCase().includes(query.trim().toLowerCase())&&(!status||label(r.approval_status)===status));
  const size=15,totalPages=Math.max(1,Math.ceil(rows.length/size)),current=Math.min(page,totalPages);

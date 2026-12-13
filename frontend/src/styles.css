@@ -214,3 +214,5 @@ main.scanner-page{width:100%;max-width:none;margin:0;padding:18px;min-width:0}
 /* Keep the accessible custom password toggle; suppress Edge's duplicate native reveal control. */
 .password input::-ms-reveal,.password input::-ms-clear{display:none}
 .evacuee-app-download{display:grid;gap:6px;margin-top:12px;text-align:center}.evacuee-app-download .button{background:#fff7f6}.evacuee-app-download .button:hover{background:#feeceb}.evacuee-app-download small{font-size:12px}
+
+.notice-destination{margin:16px 0;display:flex}.notice-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:42px;white-space:normal}.ev-notice-link{width:100%;text-align:left;align-items:flex-start;white-space:normal;overflow-wrap:anywhere}.ev-notice-link>span{flex:1;min-width:0}.ev-notice-link p{margin:4px 0}.ev-notice-link>svg:last-child{margin-left:auto;flex-shrink:0}

@@ -2,7 +2,7 @@ import {withChatAttachments,type ChatAttachment} from './chatImages';
 import {backend} from './supabase';
 export type Contact={user_id:string;full_name:string;profile_path?:string;last_message?:string;last_at?:string;unread_count?:number;archived_at?:string;last_message_at?:string;archived_by_name?:string;reason?:string};
 export type Message={attachment?:ChatAttachment;sender_name?:string;message_id:number;sender_id:string;receiver_id:string;message_text:string;sent_at:string;read_at?:string};
-export type Notice={requires_ack?:boolean;acknowledged_at?:string|null;notification_id:number;title:string;message:string;category:string;notification_level:string;created_at:string;is_read:boolean};
+export type Notice={audience?:string;requires_ack?:boolean;acknowledged_at?:string|null;notification_id:number;title:string;message:string;category:string;notification_level:string;created_at:string;is_read:boolean};
 export type NoticeData={pending_ack_count?:number;owner_id:string;items:Notice[];unread_count:number;total_count:number;has_more?:boolean;mode?:string};
 async function rpc(name:string,args:Record<string,unknown>={}){
  const {data,error}=await backend().rpc(name,args);

@@ -1,8 +1,8 @@
 import './admin-refine.css';
 import './evacuee-live.css';
 import './announcements.css';
-import {useRef,useState} from 'react';
-import {useOutletContext} from 'react-router-dom';
+import {useEffect,useRef,useState} from 'react';
+import {useLocation,useOutletContext} from 'react-router-dom';
 import {Megaphone,Send,BarChart3,BellRing,Inbox,ShieldCheck} from 'lucide-react';
 import {Card} from '../../components/UI';
 import {AnnouncementTrackingPanel} from '../../components/AnnouncementTrackingPanel';
@@ -21,6 +21,8 @@ export default function Announcements({owner,canDecide}:{owner:string;canDecide:
  const changed=()=>{R(false);S('')};
  const refreshed=()=>{document.dispatchEvent(new Event('scansafe:notification-read'))};
  async function publish(){if(!canDecide||!review||lock.current||uncertain)return;if(!window.confirm('Publish this IN-APP announcement to evacuee accounts? SMS will not be sent by this action. Opted-in push may be processed independently.'))return;lock.current=true;B(true);S('');try{const a=await backend().auth.getSession();if(a.error||a.data.session?.user.id!==owner)throw Error('Account changed.');const id=await announce(title,body,'evacuees',level,category);S('Announcement #'+id+' published in the app. No SMS queued by this action.');T('');M('');R(false);refreshed()}catch{U(true);S('Publication outcome not confirmed. Check publication tracking before creating another notice.')}finally{lock.current=false;B(false)}}
+ const loc=useLocation();const params=new URLSearchParams(loc.search);const noticeId=Number(params.get('notice'));const focusId=Number.isSafeInteger(noticeId)&&noticeId>0?noticeId:undefined;
+ useEffect(()=>{if(focusId||params.get('tab')==='inbox')Tab('inbox')},[loc.key,loc.search]);
  const activeTab=canDecide?tab:(tab==='inbox'?'inbox':'tracking');
  const nav=canDecide?[['compose','Compose',Send],['tracking','Reach & acknowledgment',BarChart3],['delivery','Delivery status',BellRing],['inbox','Inbox',Inbox]] as const:[['tracking','Reach & acknowledgment',BarChart3],['inbox','Inbox',Inbox]] as const;
  return <div className="announcement-workspace">
@@ -34,6 +36,6 @@ export default function Announcements({owner,canDecide}:{owner:string;canDecide:
  </section>}
  <section hidden={activeTab!=='tracking'} className="announcement-section"><AnnouncementTrackingPanel owner={owner} active={activeTab==='tracking'}/></section>
  {canDecide&&<section hidden={activeTab!=='delivery'} className="announcement-section"><AnnouncementSmsMonitor owner={owner} active={activeTab==='delivery'}/><AnnouncementPushMonitor owner={owner} active={activeTab==='delivery'}/><details className="announcement-fallback" onToggle={e=>OtherOpen(e.currentTarget.open)}><summary>Other operational SMS</summary><SmsDispatchPanel key={owner} owner={owner} staged={notificationStageEnabled()} active={activeTab==='delivery'&&otherOpen}/>{notificationStageEnabled()&&<StagedDeliveryPanel owner={owner} active={activeTab==='delivery'&&otherOpen}/>}</details></section>}
- <section hidden={activeTab!=='inbox'} className="announcement-section"><AnnouncementInbox owner={owner} state={notices} compactHeader/></section>
+ <section hidden={activeTab!=='inbox'} className="announcement-section"><AnnouncementInbox key={focusId?loc.key:'inbox'} owner={owner} state={notices} compactHeader focusId={focusId}/></section>
  </div>
 }
