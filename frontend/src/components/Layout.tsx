@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, ClipboardList, Users, ScanBarcode, Map, Package, ShieldCheck, MessageSquare, Megaphone, BarChart3, UserCog, Settings, Globe, PanelLeftClose, PanelLeftOpen, Bell, ChevronDown, LogOut, ArrowLeft } from 'lucide-react';
 import { Brand } from './UI';
@@ -149,7 +149,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
             </div>
           </div>
         </header>
-        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/announcements","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet /></main>
+        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/announcements","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet context={notifications}/></main>
       </div>
     </div>
   );

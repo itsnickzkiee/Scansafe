@@ -6,9 +6,9 @@ import {nativePushStageEnabled,enrollPush,disablePush} from '../services/nativeP
 import type {DeliveryJob} from '../services/notificationStagePolicy';
 const format=(v:string)=>new Date(v).toLocaleString('en-PH',{timeZone:'Asia/Manila'});
 const labels:Record<string,string>={queued:'Awaiting review',processing:'Processing',provider_queued:'Gateway accepted / queued',provider_accepted:'FCM accepted (not device receipt)',provider_pending:'Provider pending',network_sent:'Reported sent to network',failed:'Failed',refunded:'Refunded',uncertain:'Uncertain — do not automatically resend',cancelled:'Cancelled',expired:'Expired'};
-export function StagedDeliveryPanel({owner}:{owner:string}){return notificationStageEnabled()?<DeliveryPanel owner={owner}/>:null}
-function DeliveryPanel({owner}:{owner:string}){
- const loader=useCallback(()=>readDeliveryJobs(owner),[owner]),state=useMapRead(loader,15000);
+export function StagedDeliveryPanel({owner,active=true}:{owner:string;active?:boolean}){return notificationStageEnabled()?<DeliveryPanel owner={owner} active={active}/>:null}
+function DeliveryPanel({owner,active}:{owner:string;active:boolean}){
+ const loader=useCallback(()=>readDeliveryJobs(owner),[owner]),state=useMapRead(loader,15000,active);
  const [busy,B]=useState(false),[blocked,K]=useState(false),[msg,M]=useState('');const lock=useRef(false);
  async function send(job:DeliveryJob){if(!state.data||state.error||state.loading||busy||blocked||lock.current)return;if(!window.confirm('Dispatch exactly one reviewed staging notification? Use consenting test accounts only.'))return;
  lock.current=true;B(true);M('');try{M('Recorded: '+(labels[await dispatchDelivery(owner,state.data,job,true)]??'Review outcome'))}catch{M('Dispatch not confirmed. Inspect provider and queue; do not resend automatically.')}finally{K(true);B(false);lock.current=false;state.refresh()}}
