@@ -6,6 +6,7 @@ import { useNotifications,NotificationList } from './NotificationCenter';
 import type { Profile } from '../services/supabase';
 import './sidebar-edge.css';
 import './dashboard-return.css';
+import './communications-layout.css';
 
 const groups: [string, [string, string, typeof LayoutDashboard][]][] = [
   ['OVERVIEW', [['dashboard', 'Dashboard', LayoutDashboard]]],
@@ -141,7 +142,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
             <span className="connection"><span /> Connected account</span>
             <div className="relative">
               <button className="icon-btn" aria-label="Notifications" aria-expanded={menu === 'notifications'} onClick={() => setMenu(menu === 'notifications' ? '' : 'notifications')}><Bell size={20} />{!notifications.error&&Number(notifications.data?.unread_count)>0&&<span className="unread-pill">{notifications.data?.unread_count}</span>}</button>
-              {menu === 'notifications' && <div className="popover" style={{width:"min(360px,85vw)"}}><strong>Notifications</strong><NotificationList state={notifications} owner={profile.id} compact/><button onClick={()=>{setMenu("");navigate("/app/notifications")}}>View all</button></div>}
+              {menu === 'notifications' && <div className="popover ss-notification-popover" role="region" aria-label="Notification inbox"><div className="ss-notification-heading"><strong>Notifications</strong><button type="button" className="ss-notification-close" aria-label="Close notifications" onClick={()=>setMenu("")}>×</button></div><NotificationList state={notifications} owner={profile.id} compact/><button className="ss-notification-all" onClick={()=>{setMenu("");navigate("/app/notifications")}}>View all notifications</button></div>}
             </div>
             <div className="relative">
               <button className="profile" aria-expanded={menu === 'profile'} onClick={() => setMenu(menu === 'profile' ? '' : 'profile')}><span className="avatar">{(profile.full_name||profile.role).charAt(0).toUpperCase()}</span><span className="profile-label">{profile.full_name||profile.role}<small>{profile.role==="admin"?"Administrator":"Shelter Staff"}</small></span><ChevronDown size={16} /></button>
@@ -149,7 +150,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
             </div>
           </div>
         </header>
-        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/announcements","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet context={notifications}/></main>
+        <main key={loc.pathname} className={loc.pathname==="/app/messages"?"page-enter messages-page":loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/announcements","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet context={notifications}/></main>
       </div>
     </div>
   );

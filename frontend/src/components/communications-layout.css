@@ -1,0 +1,41 @@
+/* Admin communication workspace: scoped to avoid altering the evacuee UI. */
+.ss-edge-shell .ss-notification-popover{width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 90px);display:flex;flex-direction:column;gap:10px;overflow:auto;overscroll-behavior:contain;padding:14px;z-index:40;scrollbar-width:thin}
+.ss-notification-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+.ss-edge-shell .ss-notification-close{width:32px;min-width:32px;min-height:32px;padding:0;font-size:22px;line-height:1;color:#64748b}
+.ss-notification-heading strong{font-size:16px;color:#172b4d}
+.ss-notification-popover .notice-compact{min-width:0;display:flex;flex-direction:column;gap:8px}
+.ss-notification-popover .notice-compact .dashboard-toolbar{margin:0;gap:4px;display:flex;flex-wrap:wrap;justify-content:space-between}
+.ss-notification-popover .notice-compact .map-live-label{font-size:11px}
+.ss-notification-popover .notice-compact .needs-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0}
+.ss-notification-popover .notice-compact .needs-filters label{min-width:0;font-size:11px}
+.ss-notification-popover .notice-compact .needs-filters input,.ss-notification-popover .notice-compact .needs-filters select{min-width:0;width:100%;height:38px;padding:7px 8px;margin:4px 0 0;font-size:12px}
+.ss-notification-popover .notice-compact .notice-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.ss-edge-shell .ss-notification-popover .notice-tabs button{width:100%;min-height:34px;padding:5px 7px;font-size:11px;white-space:normal}
+.ss-notification-popover .notice-rows{max-height:min(320px,40dvh)!important;overflow:auto;scrollbar-width:thin;gap:6px}
+.ss-notification-popover .notice-row{min-height:0;padding:9px;gap:8px}
+.ss-notification-popover .notice-detail{max-height:none;overflow:visible;overflow-wrap:anywhere}
+.ss-notification-popover .notice-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.ss-edge-shell .ss-notification-all{min-height:38px;flex-shrink:0;color:#9f2017;border-color:#ecd0cd;background:#fff8f7;font-size:12px}
+.ss-edge-shell main.messages-page{width:100%;max-width:none;margin:0;padding:12px 16px 16px;min-width:0;min-height:calc(100dvh - 72px);display:flex;flex-direction:column;gap:8px}
+.messages-page>h1{margin:0;font-size:clamp(20px,2.3vw,26px);line-height:1.2}
+.messages-page .ss-dashboard-return-row{margin:0}
+.messages-page .ss-dashboard-return{min-height:34px;padding:5px 10px}
+.staff-chat-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#64748b;font-size:12px;flex-wrap:wrap}
+.staff-chat-toolbar a{font-weight:600;color:#b42318}
+.ss-edge-shell .messages-page .messenger-chat-only{grid-template-columns:minmax(230px,290px) minmax(0,1fr);flex:1 0 auto;min-height:360px;height:calc(100dvh - 190px);max-height:none;width:100%;border-radius:12px}
+.messages-page .messenger-chat{border-right:0}
+.messages-page .chat-thread{flex:1;min-height:0;overflow:auto;background:#f4f7fb;padding:16px;scrollbar-width:thin}
+.messages-page .contact-list{scrollbar-width:thin}
+.messages-page .message-composer{flex-shrink:0;align-items:flex-end}
+.messages-page .message-composer textarea{min-width:0}
+.messages-page .chat-header{flex-shrink:0}
+.messages-page .chat-thread:empty:after{content:"Select a conversation to view messages.";color:#64748b;margin:auto;text-align:center;font-size:14px}
+@container(max-width:850px){
+ .ss-edge-shell .messages-page .messenger-chat-only{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 232px);min-height:340px}
+ .messages-page .messenger-mobile-nav{margin:0}
+}
+@media(max-width:760px){
+ .ss-edge-shell .ss-notification-popover{position:fixed;top:68px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 84px)}
+ .ss-edge-shell main.messages-page{padding:10px 12px 12px;min-height:calc(100dvh - 64px)}
+ .messages-page .staff-chat-toolbar{font-size:11px}
+}
