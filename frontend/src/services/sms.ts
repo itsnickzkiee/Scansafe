@@ -21,6 +21,8 @@ export async function setSmsPreference(p:SmsPreference,enabled:boolean,confirmed
  if(await viewer()!==uid||!preferenceOK(d,uid)||d.enabled!==enabled)throw Error('SMS preference not confirmed. Refresh.');
  return d as SmsPreference;
 }
+export type RegistrationSmsReview={viewer_id:string;evacuee_id:number;eligible:boolean;enabled:boolean};
+export async function readRegistrationSmsReview(id:number):Promise<RegistrationSmsReview>{const uid=await viewer(),d=await rpc('get_scansafe_registration_sms_review',{p_evacuee_id:id});if(await viewer()!==uid||d.viewer_id!==uid||d.evacuee_id!==id||typeof d.eligible!=='boolean'||typeof d.enabled!=='boolean'||d.enabled&&!d.eligible)throw Error('SMS preference unavailable.');return d}
 export async function readSmsDashboard():Promise<SmsDashboard>{
  const uid=await viewer(),d=await rpc('get_scansafe_sms_dashboard');
  if(await viewer()!==uid||d.viewer_id!==uid||!Array.isArray(d.jobs)||d.jobs.length>100||new Set(d.jobs.map((j:SmsJob)=>j?.sms_id)).size!==d.jobs.length||d.jobs.some((j:SmsJob)=>!j||!id(j.sms_id)||!id(j.notification_id)||!smsKinds.includes(j.kind)||!smsStatuses.includes(j.status)||!time(j.created_at)||!time(j.expires_at)||!time(j.updated_at)||(j.provider_id!==null&&!(typeof j.provider_id==='string'&&/^(?:[0-9]{1,30}|[a-fA-F0-9]{24})$/.test(j.provider_id)))))throw Error('SMS queue could not be confirmed.');

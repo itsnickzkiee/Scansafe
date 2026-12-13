@@ -98,15 +98,15 @@ export async function uploadMedia(file:File,kind:'profile'|'valid-id'){
  return d;
 }
 export async function signedImage(path:string){const u=await owner();if(!path.startsWith(u.id+'/'))throw Error('Image ownership mismatch.');const {data,error}=await backend().storage.from('scansafe-account-media').createSignedUrl(path,300);await ensure(u.id);if(error||!data?.signedUrl)throw Error('Private preview unavailable.');return data.signedUrl}
-export async function completeRegistration(f:Registration,file:File,members:import('./household').Member[],contact:import('./household').Contact){
+export async function completeRegistration(f:Registration,file:File,members:import('./household').Member[],contact:import('./household').Contact,smsOptIn=false){
  await validateImage(file);const payload=registrationPayload(f),u=await owner();
  if(u.email?.trim().toLowerCase()!==payload.p_email)throw Error('Registration email must match your account.');
  const {validateRoster,readHousehold}=await import('./household');
  validateRoster({declared_size:payload.p_group_size,representative:{full_name:payload.p_full_name,age:payload.p_age,birth_date:null,gender:payload.p_gender}},members,contact);
  const recovery=await recoverRegistration();const current=await readAccount();await ensure(u.id);
  if(recovery.status!=='completion_required'||current.evacuee)throw Error('Existing registration found. Resume the saved registration instead of creating another.');
- const d=await ownRpc<{status:string;registration_code:string;evacuee_id:number;roster_revision:number;requires_id_upload:boolean}>('complete_scansafe_registration_v2',{...payload,p_members:members.map(m=>({full_name:m.full_name.trim(),birth_date:m.birth_date||null,gender:m.gender,relationship:m.relationship,assistance_categories:m.assistance_categories,assistance_notes:m.assistance_notes.trim()})),p_contact:Object.fromEntries(Object.entries(contact).map(([k,v])=>[k,v.trim()]))});
- if(d?.status!=='created'||typeof d.registration_code!=='string'||!d.registration_code||!Number.isSafeInteger(d.evacuee_id)||d.evacuee_id<1||d.roster_revision!==1||d.requires_id_upload!==true)throw Error('Registration result not confirmed. Check saved registration before retrying.');
+ const d=await ownRpc<{status:string;registration_code:string;evacuee_id:number;roster_revision:number;requires_id_upload:boolean;sms_enabled:boolean}>('complete_scansafe_registration_v3',{...payload,p_sms_opt_in:smsOptIn,p_members:members.map(m=>({full_name:m.full_name.trim(),birth_date:m.birth_date||null,gender:m.gender,relationship:m.relationship,assistance_categories:m.assistance_categories,assistance_notes:m.assistance_notes.trim()})),p_contact:Object.fromEntries(Object.entries(contact).map(([k,v])=>[k,v.trim()]))});
+ if(d?.status!=='created'||typeof d.registration_code!=='string'||!d.registration_code||!Number.isSafeInteger(d.evacuee_id)||d.evacuee_id<1||d.roster_revision!==1||d.requires_id_upload!==true||d.sms_enabled!==smsOptIn)throw Error('Registration result not confirmed. Check saved registration before retrying.');
  const saved=await readAccount();await ensure(u.id);
  if(saved.evacuee?.evacuee_id!==d.evacuee_id||saved.evacuee.approval_status!=='pending')throw Error('Saved registration could not be confirmed. Check saved registration before retrying.');
  const roster=await readHousehold(d.evacuee_id);if(roster.revision!==1||roster.status!=='reported'||roster.declared_size!==payload.p_group_size||roster.viewer_id!==u.id)throw Error('Saved household roster could not be confirmed. Check saved registration.');
