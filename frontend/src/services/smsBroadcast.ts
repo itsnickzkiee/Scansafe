@@ -6,14 +6,25 @@ export const liveProduction=()=>{try{const u=new URL(import.meta.env.VITE_SUPABA
 export const smsPreviewEnabled=()=>liveProduction()||notificationStageEnabled()||notificationStageAllowed(import.meta.env.VITE_SCANSAFE_SMS_PREVIEW_ONLY,import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SCANSAFE_NOTIFICATION_STAGE_URL,import.meta.env.DEV,import.meta.env.MODE==='sms-preview');
 export const smsPublishEnabled=()=>liveProduction()||import.meta.env.VITE_SCANSAFE_SMS_PREVIEW_ONLY!=='true'&&import.meta.env.MODE!=='sms-preview'&&notificationStageEnabled();
 async function assertPreviewOwner(owner:string){if(!smsPreviewEnabled())throw Error('Recipient preview disabled.');const {data,error}=await backend().auth.getSession();if(error||!owner||data.session?.user.id!==owner)throw Error('Account changed; review again.')}
-export type BroadcastScope='registered'|'approved';
-export type BroadcastDraft={title:string;body:string;level:'info'|'warning'|'urgent';category:'announcement'|'emergency'|'accommodation'|'system';scope:BroadcastScope;sms:string;sendSms:boolean};
+export type BroadcastScope='registered'|'approved'|'selected';
+export type BroadcastDraft={title:string;body:string;level:'info'|'warning'|'urgent';category:'announcement'|'emergency'|'accommodation'|'system';scope:BroadcastScope;sms:string;sendSms:boolean;selectedIds?:number[]};
 export const smsPrefix='ScanSafe: ';
 export const validSms=(s:string)=>s.trim().length>=1&&s.trim().length<=150&&/^[A-Za-z0-9 .,!?;:()/'-]+$/.test(s.trim());
-export function validBroadcast(d:BroadcastDraft){return !!d.title.trim()&&d.title.trim().length<=100&&!!d.body.trim()&&d.body.trim().length<=1500&&['info','warning','urgent'].includes(d.level)&&['announcement','emergency','accommodation','system'].includes(d.category)&&['registered','approved'].includes(d.scope)&&(d.category!=='emergency'||d.level==='urgent')&&(d.level!=='urgent'||d.sendSms&&d.scope==='registered')&&(!d.sendSms||validSms(d.sms))}
-export async function previewBroadcast(owner:string,scope:BroadcastScope){
+export function validBroadcast(d:BroadcastDraft){return !!d.title.trim()&&d.title.trim().length<=100&&!!d.body.trim()&&d.body.trim().length<=1500&&['info','warning','urgent'].includes(d.level)&&['announcement','emergency','accommodation','system'].includes(d.category)&&['registered','approved','selected'].includes(d.scope)&&(d.scope!=='selected'||!!d.selectedIds?.length&&d.selectedIds.length<=200&&new Set(d.selectedIds).size===d.selectedIds.length&&d.selectedIds.every(id=>Number.isSafeInteger(id)&&id>0))&&(d.category!=='emergency'||d.level==='urgent')&&(d.level!=='urgent'||d.sendSms&&d.scope==='registered')&&(!d.sendSms||validSms(d.sms))}
+export type SmsRecipient={evacuee_id:number;full_name:string;eligible_numbers:number};
+export async function listSmsRecipients(owner:string):Promise<SmsRecipient[]>{
  await assertPreviewOwner(owner);
- const {data,error}=await backend().rpc(liveProduction()?'review_scansafe_announcement_sms':'stage_preview_scansafe_sms_broadcast',{p_scope:scope});
+ if(!liveProduction())throw Error('Specific recipient selection is available on the production SMS service.');
+ const {data,error}=await backend().rpc('list_scansafe_sms_recipients');
+ await assertPreviewOwner(owner);
+ if(error||data?.owner_id!==owner||!Array.isArray(data.rows)||data.rows.some((r:SmsRecipient)=>!Number.isSafeInteger(r.evacuee_id)||r.evacuee_id<=0||typeof r.full_name!=='string'||!Number.isSafeInteger(r.eligible_numbers)||r.eligible_numbers<=0))throw Error('Eligible recipient list unavailable. No SMS sent.');
+ return data.rows;
+}
+export function suggestedSms(body:string){const short=body.trim().replace(/\s+/g,' ');return validSms(short)?short:''}
+export async function previewBroadcast(owner:string,scope:BroadcastScope,selectedIds:number[]=[]){
+ await assertPreviewOwner(owner);
+ if(scope==='selected'&&!liveProduction())throw Error('Specific recipient selection is not enabled in this environment.');
+ const {data,error}=await backend().rpc(scope==='selected'?'review_scansafe_selected_sms':liveProduction()?'review_scansafe_announcement_sms':'stage_preview_scansafe_sms_broadcast',scope==='selected'?{p_ids:selectedIds}:{p_scope:scope});
  await assertPreviewOwner(owner);
  if(error||data?.owner_id!==owner||data.scope!==scope||data.limit!==200||!Number.isSafeInteger(data.eligible_numbers)||data.eligible_numbers<0)throw Error('Recipient preview unavailable. No announcement published.');
  if(liveProduction()&&(!/^[a-f0-9-]{36}$/i.test(data.review_token??'')||typeof data.dispatch_enabled!=='boolean'))throw Error('Production review ticket unavailable.');
