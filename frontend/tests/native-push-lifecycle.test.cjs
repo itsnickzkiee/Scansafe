@@ -6,7 +6,7 @@ function harness({permission='granted',auto=true,stage=true}={}){
  const calls=[],listeners=new Map();let owner='owner',hold=null;
  const emit=(name,data)=>{for(const cb of [...(listeners.get(name)||[])])cb(data)};
  const push={checkPermissions:async()=>({receive:permission}),requestPermissions:async()=>({receive:'denied'}),addListener:async(n,fn)=>{if(!listeners.has(n))listeners.set(n,new Set());listeners.get(n).add(fn);return {remove:async()=>listeners.get(n).delete(fn)}},register:async()=>{calls.push(['register']);if(auto)emit('registration',{value:'fixture-token'})},unregister:async()=>{calls.push(['unregister'])},removeAllDeliveredNotifications:async()=>{calls.push(['clear'])}};
- const stageApi={notificationStageEnabled:()=>stage,assertNotificationOwner:async(u)=>{if(u!==owner)throw Error('Account changed')},setPushConsent:async(u,enabled,token)=>{if(u!==owner)throw Error('Account changed');calls.push(['consent',u,enabled,token]);if(enabled&&hold)await hold;return {enabled,revision:1}}};
+ const stageApi={pushEnrollmentEnabled:()=>stage,assertPushOwner:async(u)=>{if(u!==owner)throw Error('Account changed')},setPushConsent:async(u,enabled,token)=>{if(u!==owner)throw Error('Account changed');calls.push(['consent',u,enabled,token]);if(enabled&&hold)await hold;return {enabled,revision:1}}};
  const m={exports:{}};vm.runInNewContext(code,{module:m,exports:m.exports,require:n=>n==='@capacitor/core'?{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'android'}}:n==='@capacitor/push-notifications'?{PushNotifications:push}:stageApi,window:{setTimeout,clearTimeout}});
  return {s:m.exports,calls,emit,changeOwner:u=>owner=u,hold:p=>hold=p};
 }

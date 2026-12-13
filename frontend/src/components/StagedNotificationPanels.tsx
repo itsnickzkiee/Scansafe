@@ -24,8 +24,8 @@ function PushPanel({owner}:{owner:string}){
  const [confirm,C]=useState(false),[busy,B]=useState(false),[msg,M]=useState('');const lock=useRef(false);
  async function change(enabled:boolean){if(lock.current||busy||state.loading||enabled&&!confirm)return;lock.current=true;B(true);M('');
  try{if(enabled)await enrollPush(owner,confirm);else await disablePush(owner);M(enabled?'Device enrollment confirmed. Delivery is not yet verified.':'Device preference disabled; local cleanup requested.');C(false)}catch(e){M(e instanceof Error?e.message:'Preference not confirmed.')}finally{lock.current=false;B(false);state.refresh()}}
- return <Card title="Optional Android push notifications — staging" action={<button disabled={busy} onClick={state.refresh}>Refresh</button>}>
- <p>Allow generic operational alerts on this device. In-app notices remain available without push. Do not use a shared device without permission. No emergency response or delivery guarantee.</p>
+ return <Card title="Background notifications (Android)" action={<button disabled={busy} onClick={state.refresh}>Refresh</button>}>
+ <p>Allow generic announcement alerts on this device, including when the app is in the background. In-app notices remain available without push. Do not use a shared device without permission. No emergency response or delivery guarantee.</p>
  {state.error&&<p role="alert">{state.error}</p>}{msg&&<p role="status">{msg}</p>}
  <p>Account preference: {state.data&&!state.error?(state.data.enabled?'Enabled':'Disabled'):'Not confirmed'}</p>
  <label><input type="checkbox" checked={confirm} disabled={busy} onChange={e=>C(e.target.checked)}/> I agree to register this Android device for ScanSafe notifications.</label>
