@@ -10,6 +10,7 @@ import {ManagedStageOwner} from '../../components/ManagedStagePanels';
 import {SmsPreferencePanel} from '../../components/SmsPanels';
 import {EvacueeChat} from '../../components/EvacueeChat';
 import {AnnouncementInbox} from '../../components/AnnouncementInbox';
+import {MemberSmsContacts} from '../../components/MemberSmsContacts';
 import {useCallback,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Link,Navigate} from 'react-router-dom';
 import {Brand,Card,Badge,Table,asset} from '../../components/UI';
@@ -106,7 +107,7 @@ export default function PublicPortal({owner,email,name,onExit}:{owner:string;ema
  {tab==='Accommodation'&&state.data&&<><EvacueeAccommodation account={state.data}/><ManagedStageOwner/></>}
  {tab==='Needs Requests'&&<OwnNeeds key={record.evacuee_id} evacueeId={record.evacuee_id}/>}
  {tab==='Messages'&&<EvacueeChat owner={owner} onAnnouncements={()=>go('Announcements')}/>}
- {tab==='Announcements'&&<AnnouncementInbox owner={owner} state={notices}/>}
+ {tab==='Announcements'&&<><AnnouncementInbox owner={owner} state={notices}/><MemberSmsContacts key={owner+':'+record.evacuee_id} owner={owner} evacueeId={Number(record.evacuee_id)}/></>}
  {tab==='Notifications'&&<div className="ev-notice-live"><section className="ev-refine-banner"><span className="ev-refine-icon"><Bell size={30}/></span><div><small>OFFICIAL SHELTER UPDATES</small><h1>My notifications</h1><p>Review announcements, personal updates and alerts that require acknowledgment.</p></div></section><div className="ev-refine-need-summary"><section><Bell size={22}/><div><small>All notifications</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.total_count:'Unverified'}</strong></div></section><section><MessageSquare size={22}/><div><small>Unread</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.unread_count:'Unverified'}</strong></div></section><section><ClipboardCheck size={22}/><div><small>Needs acknowledgment</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.pending_ack_count??'Unverified':'Unverified'}</strong></div></section></div><NotificationList state={notices} owner={owner} evacuee/><SmsPreferencePanel owner={owner}/><StagedPushPreference owner={owner}/></div>}
  {tab==='Stay History'&&<EvacueeStayHistory key={owner+':'+record.evacuee_id} owner={owner} evacueeId={Number(record.evacuee_id)} approved={record.approval_status==='approved'}/>}
  </div></>}

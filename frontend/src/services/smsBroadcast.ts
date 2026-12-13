@@ -13,7 +13,7 @@ export const validSms=(s:string)=>s.trim().length>=1&&s.trim().length<=150&&/^[A
 export function validBroadcast(d:BroadcastDraft){return !!d.title.trim()&&d.title.trim().length<=100&&!!d.body.trim()&&d.body.trim().length<=1500&&['info','warning','urgent'].includes(d.level)&&['announcement','emergency','accommodation','system'].includes(d.category)&&['registered','approved'].includes(d.scope)&&(d.category!=='emergency'||d.level==='urgent')&&(d.level!=='urgent'||d.sendSms&&d.scope==='registered')&&(!d.sendSms||validSms(d.sms))}
 export async function previewBroadcast(owner:string,scope:BroadcastScope){
  await assertPreviewOwner(owner);
- const {data,error}=await backend().rpc('stage_preview_scansafe_sms_broadcast',{p_scope:scope});
+ const {data,error}=await backend().rpc(liveCountOnly()?'preview_scansafe_household_sms_broadcast':'stage_preview_scansafe_sms_broadcast',{p_scope:scope});
  await assertPreviewOwner(owner);
  if(error||data?.owner_id!==owner||data.scope!==scope||data.limit!==200||!Number.isSafeInteger(data.eligible_numbers)||data.eligible_numbers<0)throw Error('Recipient preview unavailable. No announcement published.');
  return data.eligible_numbers as number;
