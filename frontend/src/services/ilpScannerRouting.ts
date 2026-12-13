@@ -12,6 +12,8 @@ export function resolveILPMode(c:Config):ILPMode{
  if(c.productionRequested==='true'){
   return !c.dev&&c.supabaseUrl==='https://'+liveRef+'.supabase.co'&&c.origin==='https://scansafe-evacuation-system.vercel.app'?'production':'blocked';
  }
+ // The release candidate must never fall back to GBEAA on production.
+ if(c.supabaseUrl==='https://'+liveRef+'.supabase.co'||c.origin==='https://scansafe-evacuation-system.vercel.app')return 'blocked';
  if(!c.dev||c.requested!=='true')return 'legacy';
  if(!c.stagingRef||!/^[a-z0-9]{20}$/.test(c.stagingRef)||c.stagingRef===liveRef||c.supabaseUrl!=='https://'+c.stagingRef+'.supabase.co')return 'blocked';
  try{const u=new URL(c.origin);if(u.protocol!=='https:'||u.origin!==c.origin||u.hostname.endsWith('.supabase.co')||u.hostname==='scansafe-evacuation-system.vercel.app')return 'blocked'}catch{return 'blocked'}

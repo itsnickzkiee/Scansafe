@@ -9,7 +9,7 @@ const fresh=()=>({...packet(),reserved_capacity:2,space_id:3,space_name:'Fixture
 const receipt=()=>({status:200,body:{ok:true,algorithm:'ILP',code:'ARRIVAL_CONFIRMED',groupId:'1',spaceId:'3',reservedSlots:2,recordedCount:1,rescanRequired:true}});
 function deps(){const calls={legacy:0,transport:0,lookup:0};return {calls,legacy:async()=>{calls.legacy++;return fresh()},transport:()=>async()=>{calls.transport++;return receipt()},lookup:async()=>{calls.lookup++;return fresh()}}}
 const route=(mode,d,p=packet(),action='arrival')=>routeScannerAttendance(mode,'FIXTURE',p,[ids[0]],action,'',d);
-test('production and disabled development preserve legacy route',()=>{assert.equal(resolveILPMode({...cfg,dev:false}),'legacy');assert.equal(resolveILPMode({...cfg,requested:undefined}),'legacy')});
+test('non-production and disabled development preserve legacy route',()=>{assert.equal(resolveILPMode({...cfg,dev:false}),'legacy');assert.equal(resolveILPMode({...cfg,requested:undefined}),'legacy')});
 test('explicit isolated staging config only',()=>{assert.equal(resolveILPMode(cfg),'staging');for(const p of [{stagingRef:'qsqcicxryimijulkcgkq',supabaseUrl:'https://qsqcicxryimijulkcgkq.supabase.co'},{supabaseUrl:'https://other.supabase.co'},{origin:'http://localhost:5173'},{origin:'https://scansafe-evacuation-system.vercel.app'},{stagingRef:undefined}])assert.equal(resolveILPMode({...cfg,...p}),'blocked')});
 test('stage first arrival no legacy recommendation required; blocked config cannot write',()=>{assert.equal(usesILPReview('staging',packet()),true);assert.equal(scannerCanRecord('staging',packet(),false,'arrival'),true);assert.equal(scannerCanRecord('staging',packet(),true,'departure'),false);assert.equal(scannerCanRecord('blocked',fresh(),true,'arrival'),false);assert.equal(scannerCanRecord('legacy',packet(),false,'arrival'),false)});
 test('stage first arrival calls ILP once and validates fresh space ID',async()=>{const d=deps(),r=await route('staging',d);assert.equal(r.confirmed,true);assert.equal(r.recorded_count,1);assert.deepEqual(d.calls,{legacy:0,transport:1,lookup:1})});
@@ -27,7 +27,9 @@ test('coordinated production routing accepts only the exact live origin and ref'
  const live={...cfg,dev:false,productionRequested:'true',supabaseUrl:'https://qsqcicxryimijulkcgkq.supabase.co',origin:'https://scansafe-evacuation-system.vercel.app'};
  assert.equal(resolveILPMode(live),'production');
  for(const patch of [{dev:true},{origin:'https://other.vercel.app'},{supabaseUrl:cfg.supabaseUrl}])assert.equal(resolveILPMode({...live,...patch}),'blocked');
- assert.equal(resolveILPMode({...live,productionRequested:undefined}),'legacy');
+ for(const productionRequested of [undefined,'false',''])assert.equal(resolveILPMode({...live,productionRequested}),'blocked');
+ assert.equal(resolveILPMode({...live,productionRequested:undefined,origin:'https://other.vercel.app'}),'blocked');
+ assert.equal(resolveILPMode({...live,productionRequested:undefined,supabaseUrl:cfg.supabaseUrl}),'blocked');
 });
 test('production first arrival routes to ILP, with no legacy fallback',async()=>{
  const d=deps();await route('production',d);assert.deepEqual(d.calls,{legacy:0,transport:1,lookup:1});
