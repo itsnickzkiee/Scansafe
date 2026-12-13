@@ -17,7 +17,7 @@ import {ExploreFloorPlan,SpaceDetail,MapLegend,zones,mapCode,spaceStatus} from '
 import {readMapOccupants,checkedIn} from '../../services/mapOccupants';
 export default function Accommodation(){
  const [id,setId]=useState('A1'),[q,Q]=useState(''),[filter,F]=useState(''),[override,O]=useState(false);
- const reservationState=useMapRead(readReservationSnapshot),occupants=useMapRead(readMapOccupants),attendanceState=useMapRead(readAttendanceCapacity); const {loading,refresh,updated}=reservationState; const data=!reservationState.error&&reservationState.data?.consistent?reservationState.data.spaces:null; const error=reservationState.error||(reservationState.data&&!reservationState.data.consistent?'Reservation ledger requires reconciliation. Allocation tools disabled.':'');
+ const reservationState=useMapRead(readReservationSnapshot,5000,true,'household,operations',true),occupants=useMapRead(readMapOccupants,5000,true,'household,operations',true),attendanceState=useMapRead(readAttendanceCapacity,5000,true,'household,operations',true); const {loading,refresh,updated}=reservationState; const data=!reservationState.error&&reservationState.data?.consistent?reservationState.data.spaces:null; const error=reservationState.error||(reservationState.data&&!reservationState.data.consistent?'Reservation ledger requires reconciliation. Allocation tools disabled.':'');
 
  const attendance=attendanceState.error||reservationState.error?null:matchAttendanceToReservations(attendanceState.data,reservationState.data); const attendanceBySpace=new Map(attendance?.spaces.map(s=>[s.space_id,s]));
  const active=(data??[]).filter(s=>s.status!=='inactive'),spaces=active.filter(s=>s.is_primary),mapped=spaces.filter(s=>zones.some(z=>z[0]===mapCode(s.space_code)));

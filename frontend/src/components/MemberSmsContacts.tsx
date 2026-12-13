@@ -4,7 +4,7 @@ import {Card,Badge} from './UI';
 import {useMapRead} from '../hooks/useMapRead';
 import {readMemberSmsContacts,saveMemberSmsContact,validMemberSmsNumber,type MemberSmsContact} from '../services/memberSmsContacts';
 export function MemberSmsContacts({owner,evacueeId}:{owner:string;evacueeId:number}){
- const load=useCallback(()=>readMemberSmsContacts(owner,evacueeId),[owner,evacueeId]),state=useMapRead(load,0),d=state.error?null:state.data;
+ const load=useCallback(()=>readMemberSmsContacts(owner,evacueeId),[owner,evacueeId]),state=useMapRead(load,10000,true,'preferences',true),d=state.error?null:state.data;
  const [selected,S]=useState<string|null>(null),[number,N]=useState(''),[consent,C]=useState(false),[busy,B]=useState(false),[error,E]=useState(''),[result,R]=useState('');const lock=useRef(false);
  function choose(id:string|null){S(id);N('');C(false);E('');R('')}
  async function save(m:MemberSmsContact,enable:boolean){if(lock.current||!d||d.owner_id!==owner||d.state!=='verified'||(enable&&(!consent||!validMemberSmsNumber(number))))return;if(!enable&&!(await confirmAction('Remove this member number from future SMS announcements?')))return;lock.current=true;B(true);E('');R('');try{await saveMemberSmsContact(owner,evacueeId,m.person_id,enable?number:'',enable);choose(null);R(enable?'Member SMS preference saved.':'Member SMS contact removed.');state.refresh()}catch(e){E(e instanceof Error?e.message:'Update not confirmed.');state.refresh()}finally{B(false);lock.current=false}}

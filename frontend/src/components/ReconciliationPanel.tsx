@@ -5,7 +5,7 @@ import {readReconciliation,applyReconciliation,type ReconcilePacket} from '../se
 import type {VerificationPacket,VerificationChecks} from '../services/registrations';
 import {assistance} from '../services/household';
 export function ReconciliationPanel({packet,imageReady,onChanged}:{packet:VerificationPacket;imageReady:boolean;onChanged:(message:string)=>void}){
- const load=useCallback(()=>readReconciliation(packet.evacuee_id),[packet.evacuee_id]),state=useLive(load),d=state.data?.viewer_id===packet.viewer_id&&state.data?.evacuee_id===packet.evacuee_id&&!state.error?state.data:null;
+ const load=useCallback(()=>readReconciliation(packet.evacuee_id),[packet.evacuee_id]),state=useLive(load,5000,'household,operations'),d=state.data?.viewer_id===packet.viewer_id&&state.data?.evacuee_id===packet.evacuee_id&&!state.error?state.data:null;
  return <section className="registration-review-block"><div className="flex justify-between gap-2"><h3>Restricted household reconciliation</h3><button onClick={state.refresh} disabled={state.loading}>Refresh eligibility</button></div><p className="muted">Only approved households with no operational history can use this workflow. Existing barcode and group size remain unchanged. Do not use this for a different person, membership change, or active evacuation.</p>{state.error?<p role="alert">{state.error}</p>:!d?<p>Checking reconciliation eligibility...</p>:<Controls key={packet.review_token+'-'+d.action+'-'+d.requests.map(x=>x.request_id).join(',')} d={d} p={packet} imageReady={imageReady} onChanged={onChanged} loading={state.loading}/>}</section>
 }
 function Controls({d,p,imageReady,onChanged,loading}:{d:ReconcilePacket;p:VerificationPacket;imageReady:boolean;onChanged:(message:string)=>void;loading:boolean}){

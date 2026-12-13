@@ -11,7 +11,7 @@ const eventName='scansafe:notification-read';
 const urgent=(i:Notice)=>i.category==='emergency'||i.notification_level==='urgent';
 const date=(s:string)=>Number.isFinite(Date.parse(s))?new Date(s).toLocaleString('en-PH',{timeZone:'Asia/Manila',dateStyle:'medium',timeStyle:'short'}):'Not recorded';
 export function useNotifications(){
- const state=useMapRead(readNotices,3000);
+ const state=useMapRead(readNotices,3000,true,'notices',true);
  useEffect(()=>{const refresh=()=>state.refresh();document.addEventListener(eventName,refresh);return()=>document.removeEventListener(eventName,refresh)},[state.refresh]);
  return state;
 }

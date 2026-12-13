@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,useCallback} from 'react';
 import {backend} from '../services/supabase';
+import {subscribeSync} from '../services/syncSignals';
 import type {RealtimeChannel} from '@supabase/supabase-js';
 export function useMessageRealtime(owner:string,other:string|undefined,refresh:()=>void,enabled=true){
  const [typing,T]=useState(false),[connected,C]=useState(false);
@@ -13,8 +14,8 @@ export function useMessageRealtime(owner:string,other:string|undefined,refresh:(
  .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'receiver_id=eq.'+owner},tick)
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'sender_id=eq.'+owner},tick)
  .subscribe(s=>{if(active)C(s==='SUBSCRIBED')});
- const t=window.setInterval(tick,4000);window.addEventListener('focus',tick);document.addEventListener('visibilitychange',tick);
- return()=>{active=false;window.clearInterval(t);window.removeEventListener('focus',tick);document.removeEventListener('visibilitychange',tick);void sb.removeChannel(c)};
+ const unsub=subscribeSync('messages',tick);const t=window.setInterval(tick,4000);window.addEventListener('focus',tick);document.addEventListener('visibilitychange',tick);
+ return()=>{active=false;unsub();window.clearInterval(t);window.removeEventListener('focus',tick);document.removeEventListener('visibilitychange',tick);void sb.removeChannel(c)};
  },[owner]);
  const broadcast=useCallback((value:boolean)=>{if(!channel.current||!other||!enabled)return;void channel.current.send({type:'broadcast',event:'typing',payload:{sender_id:owner,receiver_id:other,typing:value,at:Date.now()}}).catch(()=>{})},[owner,other,enabled]);
  useEffect(()=>{

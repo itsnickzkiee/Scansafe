@@ -12,7 +12,7 @@ const date=(s?:string|null)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLoc
 const signature=(s:Summary)=>JSON.stringify([s.groups,s.people,s.evacuees,s.pending_requests,s.occupied,s.capacity,s.spaces,s.discrepancies]);
 function SummaryView({s}:{s?:Summary}){const kpis=[['Assigned groups',s?.groups,Users,'blue'],['Assigned people',s?.people,UserRound,'green'],['Map occupancy',s?.occupied,MapPin,'blue'],['Unresolved requests',s?.pending_requests,Package,'amber']] as const;return <div className="dashboard-kpis operation-stats">{kpis.map(([t,v,Icon,tone])=><div className="dashboard-kpi" key={t}><div><small>{t}</small><strong>{v??'—'}</strong><span>Database records</span></div><span className={'dashboard-kpi-icon '+tone}><Icon size={22}/></span></div>)}</div>}
 export default function EvacuationOperations(){
- const {data,error,loading,refresh,updated}=useMapRead(readOperations,15000);
+ const {data,error,loading,refresh,updated}=useMapRead(readOperations,10000,true,'operations',true);
  const [name,N]=useState(''),[p,P]=useState<ClosePreview|null>(null),[reason,R]=useState(''),[departed,D]=useState(false),[confirm,C]=useState(''),[cancel,X]=useState(false),[group,G]=useState(''),[readmitReason,RR]=useState(''),[message,M]=useState(''),[failure,F]=useState(''),[busy,B]=useState(false);
  const lock=useRef(false),token=useRef<{name:string;value:string}|null>(null);
  const op=data?.current_operation;

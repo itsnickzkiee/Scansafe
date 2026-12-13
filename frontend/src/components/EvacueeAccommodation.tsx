@@ -9,7 +9,7 @@ import type {LiveSpace} from '../services/supabase';
 const valid=(s:LiveSpace)=>Number.isSafeInteger(Number(s.capacity))&&Number(s.capacity)>=0&&Number.isSafeInteger(Number(s.current_occupancy))&&Number(s.current_occupancy)>=0;
 const remaining=(s:LiveSpace)=>s.status==='inactive'||!valid(s)?0:Math.max(0,Number(s.capacity)-Number(s.current_occupancy));
 export function EvacueeAccommodation({account}:{account:Account}){
- const state=useMapRead(readMap,5000);
+ const state=useMapRead(readMap,5000,true,'household,operations',true);
  const own=account.evacuee?.approval_status==='approved'&&account.assignment?.assignment_status==='active'&&account.space&&String(account.space.space_id)===String(account.assignment.space_id)?account.space:null;
  const ownCode=own?mapCode(own.space_code):undefined;
  const [id,S]=useState(ownCode??'A1'),[show,Show]=useState(true),[query,Q]=useState('');

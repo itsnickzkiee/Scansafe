@@ -8,7 +8,7 @@ import {scannerILPMode} from '../services/ilpScanner';
 import {readSuitability,type Suitability} from '../services/suitability';
 import type {LiveSpace} from '../services/supabase';
 export function AssignmentPanel({space,onChanged}:{space?:LiveSpace;onChanged:()=>void}){
- const groups=useLive(eligibleGroups);
+ const groups=useLive(eligibleGroups,5000,'household,operations,needs');
  const allocationEnabled=scannerILPMode==='production';
  const algorithm=allocationEnabled?'ILP':'Allocation unavailable';
  const [id,I]=useState(''),[rec,R]=useState<Recommendation|null>(null),[error,E]=useState(''),[message,M]=useState(''),[busy,B]=useState(false),[reason,W]=useState(""),[confirmed,C]=useState(false),[suitability,SU]=useState<Suitability|null>(null);const lock=useRef(false);

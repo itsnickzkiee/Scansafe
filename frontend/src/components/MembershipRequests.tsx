@@ -9,7 +9,7 @@ const labels={pending:'Pending permission review',authorized:'Permission granted
 const blank=():MemberDraft=>({full_name:'',birth_date:'',gender:'',relationship:'',assistance_categories:[]});
 function RequestRow({r,role,busy,run}:{r:AddRequest;role:AddPacket['role'];busy:boolean;run:(fn:()=>Promise<AddPacket>)=>Promise<void>}){
  const [note,N]=useState(''),[draft,D]=useState<MemberDraft>(blank),[accepted,A]=useState(false),[checks,C]=useState<VerificationChecks>({identity:false,address:false,household:false,assistance:false});
- const blockerLoader=useCallback(()=>readAddCapacity(r.request_id),[r.request_id]);const eligibility=useMapRead(blockerLoader,5000,role==='admin'&&r.status==='submitted');
+ const blockerLoader=useCallback(()=>readAddCapacity(r.request_id),[r.request_id]);const eligibility=useMapRead(blockerLoader,5000,role==='admin'&&r.status==='submitted','household,operations,needs',true);
  const update=(key:Exclude<keyof MemberDraft,'assistance_categories'>,v:string)=>{D(old=>({...old,[key]:v}));A(false)};
  const action=async(a:'authorize'|'reject'|'submit'|'cancel')=>{
   const message=a==='authorize'?'Grant permission to submit one member? This does not add anyone to the official roster.':a==='reject'?'Reject this membership request?':a==='submit'?'Submit the proposed member for admin verification? No roster change occurs yet.':'Cancel this membership request?';
@@ -26,7 +26,7 @@ function RequestRow({r,role,busy,run}:{r:AddRequest;role:AddPacket['role'];busy:
  </section>;
 }
 export function MembershipRequests({role}:{role:AddPacket['role']}){
- const loader=useCallback(()=>readAddRequests(role),[role]);const state=useMapRead(loader,5000);
+ const loader=useCallback(()=>readAddRequests(role),[role]);const state=useMapRead(loader,5000,true,'household',true);
  const [reason,R]=useState(''),[busy,B]=useState(false),[error,E]=useState('');const lock=useRef(false);
  const rows=state.data?.role===role&&!state.error?state.data.items:[];
  const active=rows.some(r=>['pending','authorized','submitted'].includes(r.status));

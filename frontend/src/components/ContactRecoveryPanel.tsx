@@ -4,7 +4,7 @@ import {Card} from './UI';
 import {useLive} from '../services/useLive';
 import {readContactPacket,updateContact,requestCorrection,acknowledgeCorrection,correctionCategories,type ContactPacket,type CorrectionCategory} from '../services/contactRecovery';
 const labels:Record<CorrectionCategory,string>={identity:'Name, date of birth or identity',household_size:'Household size or membership',assistance:'Accommodation / assistance requirements',barcode:'Representative barcode problem',other:'Other record correction'};
-export function useContactPacket(id:number,staff=false){const load=useCallback(()=>readContactPacket(id,staff),[id,staff]);return useLive(load)}
+export function useContactPacket(id:number,staff=false){const load=useCallback(()=>readContactPacket(id,staff),[id,staff]);return useLive(load,5000,'household')}
 type State=ReturnType<typeof useContactPacket>;
 export function ContactRecoveryPanel({state,id}:{state:State;id:number}){
  const d=state.data?.evacuee_id===id&&!state.error?state.data:null;

@@ -1,3 +1,4 @@
+import {connectSync} from './services/syncSignals';
 import {showNotice,confirmAction,cancelPendingDialogs} from './services/actionDialog';
 import {ActionDialogHost} from './components/ActionDialogHost';
 import {revokePushBeforeExit,observePushAccount} from './services/nativePushStage';
@@ -45,6 +46,7 @@ function App(){
  return()=>{active=false;subscription.unsubscribe()};
  },[]);
  const userId=session?.user.id;const exiting=useRef(false);
+ useEffect(()=>{if(!userId||profile?.id!==userId||!['admin','staff','evacuee'].includes(profile.role))return;try{return connectSync(userId)}catch{/* Existing polling continues if Realtime is unavailable. */}},[userId,profile?.id,profile?.role]);
  useEffect(()=>{cancelPendingDialogs()},[userId]);
  useEffect(()=>{if(session!==undefined)isolateBrowserQueue(userId??null);},[userId,session===undefined]);
  useEffect(()=>{if(session!==undefined)void observePushAccount(userId??null).catch(async ()=>{(await showNotice('Previous push enrollment cleanup was not confirmed. Review Android notification settings before enabling push on this account.'))});},[userId,session===undefined]);

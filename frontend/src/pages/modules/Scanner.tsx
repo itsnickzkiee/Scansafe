@@ -24,7 +24,7 @@ export default function Scanner({owner}:{owner:string}){
  const [submitted,U]=useState(''),[error,E]=useState(''),[busy,B]=useState(false);
  const [packet,P]=useState<HouseholdLookup|null>(null),[selected,Sel]=useState<string[]>([]),[arrivalMessage,AM]=useState(''),[attendanceAction,AA]=useState<'arrival'|'departure'|'reentry'>('arrival'),[reason,Reason]=useState('');
  const lock=useRef(false),mounted=useRef(true);
- const history=useMapRead(readScanHistory,5000);
+ const history=useMapRead(readScanHistory,5000,true,'operations',true);
  const online=useOnlineHint(),[pending,SetPending]=useState<QueueRow[]>([]),[queueMsg,SetQueueMsg]=useState(''),[scopeMsg,SetScopeMsg]=useState('Checking active operation...'),[conflict,SetConflict]=useState(false);
  const pendingRef=useRef<QueueRow[]>([]),networkEpoch=useRef(0),scopeConflict=useRef(false),contextReady=useRef(false);
  function showQueue(q:Queue|null){pendingRef.current=q?.rows??[];SetPending(pendingRef.current)}

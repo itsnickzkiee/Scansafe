@@ -20,7 +20,7 @@ function RemovalRow({r,role,busy,run}:{r:RemoveRequest;role:RemovePacket['role']
  {role==='evacuee'&&isOpen(r)&&<button type="button" disabled={busy} onClick={()=>void act('cancel')}>Cancel request</button>}</section>;
 }
 export function MemberRemovalRequests({role}:{role:RemovePacket['role']}){
- const loader=useCallback(()=>readRemoveRequests(role),[role]);const state=useMapRead(loader,5000);
+ const loader=useCallback(()=>readRemoveRequests(role),[role]);const state=useMapRead(loader,5000,true,'household',true);
  const [person,P]=useState(''),[reason,R]=useState(''),[busy,B]=useState(false),[err,E]=useState('');const lock=useRef(false);
  const data=state.data?.role===role&&!state.error?state.data:null,rows=data?.items??[];
  async function run(fn:()=>Promise<RemovePacket>){if(lock.current||state.error)return;lock.current=true;B(true);E('');try{await fn();P('');R('');state.refresh()}catch(e){E(e instanceof Error?e.message:'Removal not confirmed.');state.refresh()}finally{lock.current=false;B(false)}}

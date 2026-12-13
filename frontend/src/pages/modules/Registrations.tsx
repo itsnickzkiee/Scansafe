@@ -10,9 +10,9 @@ import {readDirectory,label,coverage,type RecordRow} from '../../services/regist
 import {useMapRead} from '../../hooks/useMapRead';
 const date=(s?:string)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLocaleString('en-PH',{timeZone:'Asia/Manila',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'Not recorded';
 export default function Registrations({canDecide}:{canDecide:boolean}){
- const {data,error,loading,refresh,updated}=useMapRead(readDirectory,15000);
+ const {data,error,loading,refresh,updated}=useMapRead(readDirectory,10000,true,'household,media',true);
  const [query,Q]=useState(''),[status,S]=useState(''),[selected,D]=useState<RecordRow|null>(null),[result,R]=useState(''),[page,P]=useState(1);
- const corrections=useMapRead(readPendingCorrections,15000);
+ const corrections=useMapRead(readPendingCorrections,10000,true,'household',true);
  const all=data?.rows??[];
  const loc=useLocation(),handled=useRef('');
  useEffect(()=>{const code=new URLSearchParams(loc.search).get('code');if(!code||handled.current===loc.key||error||!data)return;handled.current=loc.key;const target=data.rows.find(r=>r.registration_code===code);if(target){Q('');S('');P(1);D(target)}else R('The linked registration is not available in your current records.')},[loc.key,loc.search,data,error]);

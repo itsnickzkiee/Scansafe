@@ -21,7 +21,7 @@ function DeliveryPanel({owner,active}:{owner:string;active:boolean}){
 }
 export function StagedPushPreference({owner}:{owner:string}){return nativePushStageEnabled()?<PushPanel owner={owner}/>:null}
 function PushPanel({owner}:{owner:string}){
- const loader=useCallback(()=>readPushConsent(owner),[owner]),state=useMapRead(loader,0);
+ const loader=useCallback(()=>readPushConsent(owner),[owner]),state=useMapRead(loader,15000,true,'preferences',true);
  const [confirm,C]=useState(false),[busy,B]=useState(false),[msg,M]=useState('');const lock=useRef(false);
  async function change(enabled:boolean){if(lock.current||busy||state.loading||enabled&&!confirm)return;lock.current=true;B(true);M('');
  try{if(enabled)await enrollPush(owner,confirm);else await disablePush(owner);M(enabled?'Device enrollment confirmed. Delivery is not yet verified.':'Device preference disabled; local cleanup requested.');C(false)}catch(e){M(e instanceof Error?e.message:'Preference not confirmed.')}finally{lock.current=false;B(false);state.refresh()}}

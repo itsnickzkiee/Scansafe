@@ -19,7 +19,7 @@ function DirectoryTable({headers,rows,ids,expanded}:{headers:string[];rows:React
 function Details({row,onClose,onChanged,onReview}:{row:RecordRow;onClose:()=>void;onChanged:()=>void;onReview:()=>void}){
  const group=Number(row.group_id);
  const load=useCallback(()=>Number.isSafeInteger(group)&&group>0?readGroupStay(group):Promise.resolve(null),[group]);
- const {data:stay,error,loading}=useMapRead(load,15000);
+ const {data:stay,error,loading}=useMapRead(load,10000,true,'operations',true);
  const fields:[string,unknown][]=[['Registration code',row.registration_code],['Age',row.age],['Gender',row.gender],['Group size',row.group_size],['Coverage',coverage(row)],['Address',[row.address,row.barangay,row.city].filter(Boolean).join(', ')],['Approval',label(row.approval_status)],['Needs',row.needs_summary],['Accommodation',row.assigned_space_name??row.assigned_space_code],['Barcode status',row.approval_status==='approved'&&row.barcode_value?'Issued / active':'Not issued or inactive']];
  const canRelease=stay?.stay_status==='assigned'&&!error&&!!row.assigned_space_code;
  const releaseRow={...row,group_id:group,current_status:canRelease?'accommodated':row.current_status};
@@ -31,7 +31,7 @@ function Details({row,onClose,onChanged,onReview}:{row:RecordRow;onClose:()=>voi
  {row.assigned_space_code&&<section className="registration-review-block"><h3>Accommodation actions</h3><Link className="button" to="/app/accommodation">Open accommodation map</Link><TransferPanel row={releaseRow} onChanged={onChanged}/></section>}</div></Drawer>
 }
 export default function Evacuees({canDecide=false}:{canDecide?:boolean}){
- const {data,error,loading,refresh,updated}=useMapRead(readDirectory,15000);
+ const {data,error,loading,refresh,updated}=useMapRead(readDirectory,10000,true,'household,operations',true);
  const [q,Q]=useState(''),[s,S]=useState(''),[cov,C]=useState(''),[selected,D]=useState<RecordRow|null>(null),[review,R]=useState(false),[feedback,F]=useState(''),[page,P]=useState(1);
  const [expanded,Expand]=useState<number|null>(null);
  const all=data?.rows??[],groups=new Set(all.filter(r=>Number(r.group_size)>1&&r.group_id!=null).map(r=>String(r.group_id)));

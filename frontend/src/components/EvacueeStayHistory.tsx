@@ -7,7 +7,7 @@ const date=(s?:string|null)=>s&&Number.isFinite(Date.parse(s))?new Date(s).toLoc
 const duration=(s?:number|null)=>typeof s==='number'&&Number.isFinite(s)&&s>=0?Math.floor(s/3600)+' hr '+Math.floor(s%3600/60)+' min':'Not recorded';
 const status=(v:string)=>({assigned:'Assigned',checked_in:'Checked in',released:'Released',completed:'Completed'}[v]??v.replaceAll('_',' '));
 export function EvacueeStayHistory({owner,evacueeId,approved}:{owner:string;evacueeId:number;approved:boolean}){
- const state=useMapRead(readStay,4000),stay=state.error?null:state.data;
+ const state=useMapRead(readStay,4000,true,'operations',true),stay=state.error?null:state.data;
  const previous=stay?.previous_stay;
  const duplicate=!!previous&&!!stay?.departure_time&&Date.parse(previous.departure_time??'')===Date.parse(stay.departure_time)&&Date.parse(previous.arrival_time??'')===Date.parse(stay.arrival_time??'')&&previous.space_name===stay.space_name&&previous.shelter_name===stay.shelter_name;
  const records=stay?[{key:'latest',title:'Latest shelter stay',status:stay.stay_status,operation:stay.operation_name,arrival:stay.arrival_time,departure:stay.departure_time,seconds:stay.stay_duration_seconds,space:stay.space_name,shelter:stay.shelter_name,reason:duplicate?previous?.release_reason:null},...previous&&!duplicate?[{key:'previous',title:'Most recent completed stay',status:previous.status,operation:undefined,arrival:previous.arrival_time,departure:previous.departure_time,seconds:previous.stay_duration_seconds,space:previous.space_name,shelter:previous.shelter_name,reason:previous.release_reason}]:[]]:[];
