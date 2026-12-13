@@ -11,6 +11,7 @@ export function notificationDestination(n:Notice,evacuee:boolean):NoticeDestinat
  const noticeId=safeId(n.notification_id);
  const announcement=category==='announcement'||category==='emergency'||category==='accommodation'&&!personal||category==='system'&&(audience==='all'||audience==='evacuees');
  if(announcement)return evacuee?{label:'View announcement',portalPage:'Announcements',focusId:noticeId}:{label:'View announcement',staffPath:route('announcements',noticeId?{notice:String(noticeId)}:{tab:'inbox'})};
+ if(/^household (?:membership|removal) (?:request|authorized|rejected|submitted|completed)\b/.test(title))return evacuee?{label:'View membership request',portalPage:'Family members'}:{label:'Review membership requests',staffPath:route('registrations')};
  const request=title.match(/^(?:new )?(?:needs?|assistance) request\s*#(\d+)\b/);
  const requestId=safeId(request?.[1]);
  if(request||/^(?:new )?(?:needs?|assistance) request\b/.test(title)||category==='needs')return evacuee?{label:'View request history',portalPage:'Needs Requests',focusId:requestId}:{label:'View needs request',staffPath:route('needs',requestId?{request:String(requestId)}:undefined)};

@@ -19,3 +19,5 @@ test('stay ending goes to stay history',()=>assert.equal(route(n('Evacuation sta
 test('message without sender id opens role-appropriate messages module',()=>{assert.equal(route(n('New Message'),false).staffPath,'/app/messages');assert.equal(route(n('New Message'),true).portalPage,'Messages')});
 test('barcode scanner notification routes to shared staff module',()=>assert.equal(route(n('Barcode Scan Activity'),false).staffPath,'/app/scanner'));
 test('unknown or injected route is not treated as a link',()=>assert.equal(route(n('https://example.test',{message:'Go to /app/settings'}),true),null));
+
+for(const kind of ['membership','removal'])for(const status of ['request','authorized','rejected','submitted','completed'])test('household '+kind+' '+status+' routes by role',()=>{const notice=n('Household '+kind+' '+status,{audience:'specific'});assert.equal(route(notice,true).portalPage,'Family members');assert.equal(route(notice,false).staffPath,'/app/registrations')});
