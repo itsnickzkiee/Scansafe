@@ -1,6 +1,16 @@
 ﻿import {backend} from './supabase';
 export const needStatuses={pending:'Pending',preparing:'Preparing',ready_for_pickup:'Ready for Pickup',for_delivery:'For Delivery',provided:'Provided',unavailable:'Unavailable',cancelled:'Cancelled'} as const;
 export type NeedStatus=keyof typeof needStatuses;
+// Delivered is a presentation status derived from confirmed delivery evidence.
+// Preserve the canonical provided lifecycle and all existing server-side guards.
+export const needDisplayStatuses={...needStatuses,delivered:'Delivered'} as const;
+export type NeedDisplayStatus=keyof typeof needDisplayStatuses;
+export function needDisplayStatus(r:NeedRecord):NeedDisplayStatus{
+ if(r.status!=='provided'||r.fulfillment_tracking!==true||!r.items.length||!validNeedTracking(r)||!r.fulfillment_events?.length)return r.status;
+ return r.items.every(i=>remainingNeed(i)===0)&&r.fulfillment_events.every(f=>f.method==='delivery')?'delivered':r.status;
+}
+export const needDisplayLabel=(r:NeedRecord)=>needDisplayStatuses[needDisplayStatus(r)];
+export const needHistoryLabel=(r:NeedRecord,s:NeedStatus)=>s==='provided'&&needDisplayStatus(r)==='delivered'?'Delivered':needStatuses[s]??s;
 export const transitions:Record<NeedStatus,NeedStatus[]>={pending:['preparing','unavailable'],preparing:['ready_for_pickup','for_delivery','unavailable'],ready_for_pickup:['provided','unavailable'],for_delivery:['provided','unavailable'],provided:[],unavailable:[],cancelled:[]};
 export type NeedItem={item_id?:number;fulfilled_quantity?:number|null;item_name:string;category:string;quantity:number;unit:string};
 export type NeedRecord={fulfillment_tracking?:boolean;assigned_staff_id?:string|null;assigned_staff_name?:string|null;staff_assigned_at?:string|null;staff_assignment_events?:StaffAssignmentEvent[];fulfillment_events?:FulfillmentEvent[];staff_priority?:OperationalPriority|null;priority_reviewed_at?:string|null;priority_review_reason?:string|null;priority_reviews?:PriorityReview[];recipient_scope?:"legacy_group"|"household"|"member";recipient_person_id?:string|null;recipient_name?:string|null;recipient_relationship?:string|null;request_id:number;owner_id:string;version:number;status:NeedStatus;priority:string;full_name:string;group_size:number;space_code?:string;space_name?:string;shelter_name?:string;assignment_id?:number;response?:string;current_assignment?:{assignment_id?:number;space_code?:string;space_name?:string;shelter_name?:string}|null;items:NeedItem[];notes?:string;created_at:string;provided_at?:string;provided_by_name?:string;events?:{from_status?:NeedStatus;to_status:NeedStatus;created_at:string;actor_name?:string;response?:string}[]};

@@ -15,3 +15,17 @@ test('last remaining handover completes request',async()=>{const {s}=harness(com
 test('invalid quantities, confirmation and direct completion blocked',async()=>{const {s,calls}=harness();await assert.rejects(s.recordNeedFulfillment(ready,11,4,'Fixture',true));await assert.rejects(s.recordNeedFulfillment(ready,11,1,'Fixture',false));await assert.rejects(s.recordNeedFulfillment(ready,999,1,'Fixture',true));await assert.rejects(s.updateNeed(ready,'provided','Done'));assert.equal(calls.length,0)});
 test('history consistency detects invented totals and premature completion',()=>{const {s}=harness();assert.equal(s.validNeedTracking(partial),true);assert.equal(s.validNeedTracking(complete),true);assert.equal(s.validNeedTracking({...partial,status:'provided'}),false);assert.equal(s.validNeedTracking({...partial,fulfillment_events:[]}),false);assert.equal(s.validNeedTracking({...row,fulfillment_tracking:false,items:row.items.map(i=>({...i,fulfilled_quantity:null}))}),true)});
 
+
+test('Delivered requires canonical completion and all verified fulfillment events to be delivery',()=>{
+ const {s}=harness();
+ const delivery={...complete,fulfillment_events:complete.fulfillment_events.map(f=>({...f,method:'delivery'}))};
+ assert.equal(s.needDisplayStatus(delivery),'delivered');
+ assert.equal(s.needDisplayLabel(delivery),'Delivered');
+ assert.equal(s.needHistoryLabel(delivery,'provided'),'Delivered');
+ assert.equal(s.needDisplayStatus(complete),'provided');
+ assert.equal(s.needDisplayStatus({...delivery,status:'for_delivery'}),'for_delivery');
+ assert.equal(s.needDisplayStatus({...delivery,items:partial.items}),'provided');
+ assert.equal(s.needDisplayStatus({...delivery,fulfillment_events:[] }),'provided');
+ assert.equal(s.needDisplayStatus({...delivery,fulfillment_events:[delivery.fulfillment_events[0],complete.fulfillment_events[1]]}),'provided');
+ assert.equal(s.needDisplayStatus({...delivery,fulfillment_tracking:false}),'provided');
+});
