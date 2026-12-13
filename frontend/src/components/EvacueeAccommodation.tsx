@@ -16,12 +16,13 @@ export function EvacueeAccommodation({account}:{account:Account}){
  useEffect(()=>{if(ownCode&&zones.some(z=>z[0]===ownCode))S(ownCode)},[ownCode]);
  const spaces=state.error?[]:(state.data??[]),shelters=new Set(spaces.map(s=>String(s.shelter_id)));
  const scoped=own?spaces.filter(s=>String(s.shelter_id)===String(own.shelter_id)):shelters.size===1?spaces:[];
- const mapped=scoped.filter(s=>zones.some(z=>z[0]===mapCode(s.space_code)));
+ const designated=(s:LiveSpace)=>s.is_primary&&s.space_type!=='overflow_room'&&s.status!=='inactive';
+ const mapped=scoped.filter(s=>designated(s)&&zones.some(z=>z[0]===mapCode(s.space_code)));
  const byCode=(code:string)=>{const list=mapped.filter(s=>mapCode(s.space_code)===code);return list.length===1&&valid(list[0])?list[0]:undefined};
  const matchingOwn=ownCode?byCode(ownCode):undefined;
  const highlight=matchingOwn&&own&&String(matchingOwn.space_id)===String(own.space_id)?ownCode:undefined;
  const selected=byCode(id);
- const list=(own?scoped:spaces).filter(s=>[s.space_name,s.space_code,s.space_type].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ const list=(own?scoped:spaces).filter(designated).filter(s=>[s.space_name,s.space_code,s.space_type].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  function locate(){if(highlight){S(highlight);Show(true)}}
  const tones:Record<string,string>={Available:'#15803d','Near capacity':'#d97706','Critical capacity':'#dc2626',Full:'#991b1b','Non-assignable':'#94a3b8'};
  const zoneStates=Object.fromEntries(zones.map(z=>{const s=byCode(z[0]);return [z[0],s?{label:spaceStatus(s),color:tones[spaceStatus(s)]??'#94a3b8'}:{label:'Unverified',color:'#94a3b8'}]}));
@@ -34,7 +35,7 @@ export function EvacueeAccommodation({account}:{account:Account}){
  {own&&!highlight&&<p className="ev-room-warning">Your assigned space is not confirmed as a selectable zone on this plan. Ask staff for its location.</p>}
  {show&&<div className="ev-room-grid"><div className="ev-room-map"><ExploreFloorPlan selected={id} onSelect={S} ownCode={highlight} space={selected} zoneStates={zoneStates} expandedButton/></div><div className="ev-room-info"><section className="ev-room-detail"><h3>Selected space</h3><SpaceDetail space={selected} code={id}/>{highlight===id&&<p className="ev-room-assigned"><MapPin size={16}/> Assigned to your household</p>}</section><section className="ev-room-detail"><h3>Capacity legend</h3><MapLegend/><div className="ev-room-unknown"><span/> Unverified / no current data</div></section></div></div>}</Card>
  <Card title="Space availability" action={<label className="ev-room-search"><Search size={16}/><input aria-label="Search accommodation spaces" placeholder="Find a space…" value={query} onChange={e=>Q(e.target.value)}/></label>}>
- <p className="muted">Recorded capacity and occupancy only. Availability is not a reservation; assignments are managed by authorized personnel.</p>
+ <p className="muted">Designated evacuation spaces only. Classrooms are shown for floor-plan reference, not accommodation. Availability is not a reservation; assignments are managed by authorized personnel.</p>
  {state.error||!state.data?<p>Availability unavailable.</p>:list.length?<Table headers={['Space','Capacity','Recorded occupancy','Remaining','Status']} rows={list.map(s=>[<span key={s.space_id}><strong>{s.space_name}</strong>{own&&String(own.space_id)===String(s.space_id)&&<small className="ev-room-own">Your assignment</small>}</span>,valid(s)?s.capacity:'Unverified',valid(s)?s.current_occupancy:'Unverified',valid(s)?remaining(s):'Unverified',<Badge key={s.space_id} value={valid(s)?spaceStatus(s):'Unverified'}/>])}/>:<p>No matching spaces.</p>}</Card>
  <div className="ev-room-note"><Info size={17}/> Floor plan is a reference, not an emergency navigation tool. Follow shelter personnel instructions.</div>
  </div>
