@@ -10,6 +10,6 @@ async function session(){
 }
 export function recordScannerAttendance(code:string,packet:HouseholdLookup,ids:string[],action:AttendanceAction='arrival',reason=''){
  return routeScannerAttendance(scannerILPMode,code,packet,ids,action,reason,{
-  legacy:confirmArrivals,lookup:lookupHousehold,transport:()=>makeAuthenticatedTransport(packet.viewer_id,session,window.fetch.bind(window),location.origin)
+  attendance:confirmArrivals,lookup:lookupHousehold,transport:()=>makeAuthenticatedTransport(packet.viewer_id,session,window.fetch.bind(window),location.origin)
  });
 }

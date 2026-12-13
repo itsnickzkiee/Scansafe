@@ -1,6 +1,6 @@
 import {backend,type LiveSpace} from './supabase';
 export type EligibleGroup={group_id:number;full_name:string;group_size:number;needs_summary?:string;current_status:string;approval_status:string;barcodes?:{status:string}[]|{status:string}};
-export type AllocationMode='legacy'|'production'|'blocked'|'staging';
+export type AllocationMode='production'|'blocked'|'staging';
 export type Recommendation={algorithm?:string;recommendation_method?:string;solver_version?:string;operation_id?:number;recommended:boolean;group_id:number;group_size?:number;space_id?:number;space_code?:string;space_name?:string;requires_accessibility?:boolean;reason?:string};
 export type ManualReview={space:LiveSpace;recommendation:Recommendation;reason:string;confirmed:boolean};
 const positive=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
@@ -9,36 +9,37 @@ export async function eligibleGroups():Promise<EligibleGroup[]>{
  if(error||!Array.isArray(data)||data.some((r:EligibleGroup)=>!r||!positive(r.group_id)||!positive(r.group_size)||typeof r.full_name!=='string'||r.approval_status!=='approved'||typeof r.current_status!=='string'||r.current_status==='released')||new Set(data.map((r:EligibleGroup)=>r.group_id)).size!==data.length)throw Error('Unable to confirm eligible groups.');
  return data;
 }
-export async function recommend(group:number,allocationMode:AllocationMode='legacy'):Promise<Recommendation>{
- if(allocationMode!=='legacy'&&allocationMode!=='production')throw Error('Allocation connection unavailable.');
- const {data,error}=await backend().rpc(allocationMode==='production'?'ilp_recommend_space':'gbeaa_recommend_space',{p_group_id:group});
+export async function recommend(group:number,allocationMode:AllocationMode='blocked'):Promise<Recommendation>{
+ if(allocationMode!=='production')throw Error('Allocation connection unavailable.');
+ const {data,error}=await backend().rpc('ilp_recommend_space',{p_group_id:group});
  if(error||typeof data?.recommended!=='boolean'||Number(data.group_id)!==group||data.recommended&&(!positive(data.space_id)||!positive(data.group_size)||typeof data.requires_accessibility!=='boolean'))throw new Error('Recommendation unavailable. No assignment has been made.');
- if(allocationMode==='production'&&(data.algorithm!=='ILP'||data.recommendation_method!=='exact_single_household_objective'||data.solver_version!=='14C.2'||data.reservations_changed!==false))throw Error('ILP recommendation could not be confirmed.');
+ if(data.algorithm!=='ILP'||data.recommendation_method!=='exact_single_household_objective'||data.solver_version!=='14C.2'||data.reservations_changed!==false)throw Error('ILP recommendation could not be confirmed.');
  return data;
 }
-export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview,allocationMode:AllocationMode='legacy',autoReview?:Recommendation){
- if(allocationMode!=='legacy'&&allocationMode!=='production')throw Error('Allocation connection unavailable.');
- if(allocationMode==='production'&&mode==='auto'&&(!autoReview?.recommended||autoReview.algorithm!=='ILP'||autoReview.group_id!==group||!positive(autoReview.operation_id)||!positive(autoReview.space_id)||!positive(autoReview.group_size)))throw Error('Explicit reviewed ILP reservation required.');
+export async function assign(group:number,mode:'auto'|'manual',review?:ManualReview,allocationMode:AllocationMode='blocked',autoReview?:Recommendation){
+ if(allocationMode!=='production')throw Error('Allocation connection unavailable.');
+ if(mode==='auto'&&(!autoReview?.recommended||autoReview.algorithm!=='ILP'||autoReview.group_id!==group||!positive(autoReview.operation_id)||!positive(autoReview.space_id)||!positive(autoReview.group_size)))throw Error('Explicit reviewed ILP reservation required.');
  const eligible=(await eligibleGroups()).find(r=>r.group_id===group);if(!eligible)throw new Error('This group is no longer eligible. Refresh.');
  const rec=await recommend(group,allocationMode);
  if(!rec.recommended)throw new Error(rec.reason||'No eligible accommodation was recommended.');
- if(allocationMode==='production'&&mode==='auto'){
+ if(mode==='auto'){
   if(!autoReview||rec.operation_id!==autoReview.operation_id||rec.space_id!==autoReview.space_id||rec.group_size!==autoReview.group_size||rec.group_size!==eligible.group_size||rec.requires_accessibility!==autoReview.requires_accessibility)throw Error('Recommendation changed. Review again.');
   return reserveReviewed(rec);
  }
- let result;
- if(mode==='manual'){
+ if(mode!=='manual')throw Error('Unsupported assignment mode.');
+ {
   if(!review||!review.confirmed||!review.reason.trim()||review.reason.trim().length>500)throw Error('Explicit manual override review and reason required.');
   const {space,recommendation}=review;
   if(!recommendation.recommended||recommendation.group_id!==group||recommendation.space_id!==rec.space_id||recommendation.group_size!==rec.group_size||recommendation.requires_accessibility!==rec.requires_accessibility)throw Error('Recommendation changed. Review again.');
   if(!positive(space.space_id)||!positive(space.capacity)||!Number.isSafeInteger(space.current_occupancy)||space.current_occupancy<0||space.status==='inactive'||!space.is_primary||space.capacity-space.current_occupancy<eligible.group_size)throw Error('Selected space is unavailable or lacks capacity.');
   if(rec.requires_accessibility!==false&&rec.space_id!==space.space_id)throw Error('For accessibility requirements, use the server-recommended space.');
-  result=await backend().rpc('assign_scansafe_reviewed_manual',{p_group:group,p_space:space.space_id,p_expected_recommendation:recommendation.space_id,p_expected_capacity:space.capacity,p_expected_reserved:space.current_occupancy,p_reason:review.reason.trim(),p_confirmed:true});
- }else result=await backend().rpc('assign_group_gbeaa',{p_group_id:group});
+  const result=await backend().rpc('assign_scansafe_reviewed_manual',{p_group:group,p_space:space.space_id,p_expected_recommendation:recommendation.space_id,p_expected_capacity:space.capacity,p_expected_reserved:space.current_occupancy,p_reason:review.reason.trim(),p_confirmed:true});
+
  const {data,error}=result;
  if(error||!data)throw new Error('Assignment could not be confirmed. Refresh occupancy before retrying. '+(error?.message??''));
  if(data.assigned!==true||Number(data.group_id)!==group||!positive(data.assignment_id)||mode==='manual'&&(data.override_flag!==true||data.space_id!==review?.space.space_id||data.recommended_space_id!==review?.recommendation.space_id))throw new Error(data.reason||'Assignment was not completed.');
  return data;
+ }
 }
 
 async function reserveReviewed(rec:Recommendation){

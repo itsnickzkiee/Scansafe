@@ -1,6 +1,6 @@
 # ScanSafe ? ILP production release
 
-Release date: 2026-12-13. The deployed production allocator is ILP (Integer Linear Programming). GBEAA is retired from production allocation, not deleted from history or isolated legacy compatibility.
+Release date: 2026-12-13. The deployed production allocator is ILP (Integer Linear Programming). The active frontend allocation workflow uses ILP exclusively; previous allocator history remains in version control.
 
 ## Verified release evidence
 
@@ -21,7 +21,7 @@ Release date: 2026-12-13. The deployed production allocator is ILP (Integer Line
 
 ## Compatibility and final checks
 
-- Legacy GBEAA implementations remain referenced by isolated non-production compatibility code and historical regression tests; production routing rejects missing or mismatched activation configuration. Do not remove shared attendance/reconciliation paths merely because a historical identifier contains GBEAA.
+- The current frontend removes the previous allocation service, recommendation UI, direct scan-and-assign calls and fallback routing. Unconfigured deployments block allocation; verified attendance on an existing reservation and household reconciliation remain supported. Historical migrations and disabled database compatibility entrypoints remain until a separate dependency-safe database retirement review.
 - The post-cutover UI cleanup makes blocked allocation states explicit, disables unsupported assignment controls and limits the GBEAA recommendation panel to legacy mode.
 - Owner requested no further fictional evacuee records, no additional readmission test and no full database backup. Positive authenticated production allocation, split and lifecycle acceptance are not established by the endpoint rejection checks. Before real emergency use, authorized operators must complete a controlled acceptance test and approve the continuity plan.
 - A Vercel-only rollback to a pre-ILP deployment does not restore database compatibility. Use a coordinated database and deployment recovery plan; the reviewed targeted reversal assumes an empty operational baseline. Do not execute guarded local review scripts directly on production.

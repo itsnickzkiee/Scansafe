@@ -1,7 +1,7 @@
 import type {HouseholdLookup} from './householdAttendance';
 import {makeILPRequest,submitILPArrival,type ILPTransport} from './ilpArrival';
 
-export type ILPMode='legacy'|'blocked'|'staging'|'production';
+export type ILPMode='blocked'|'staging'|'production';
 export type AttendanceAction='arrival'|'departure'|'reentry';
 type Session={userId:string;token:string};
 type Config={productionRequested?:string;dev:boolean;requested:string|undefined;stagingRef:string|undefined;supabaseUrl:string|undefined;origin:string};
@@ -12,19 +12,18 @@ export function resolveILPMode(c:Config):ILPMode{
  if(c.productionRequested==='true'){
   return !c.dev&&c.supabaseUrl==='https://'+liveRef+'.supabase.co'&&c.origin==='https://scansafe-evacuation-system.vercel.app'?'production':'blocked';
  }
- // The release candidate must never fall back to GBEAA on production.
+ // Unconfigured or mismatched deployments must fail closed.
  if(c.supabaseUrl==='https://'+liveRef+'.supabase.co'||c.origin==='https://scansafe-evacuation-system.vercel.app')return 'blocked';
- if(!c.dev||c.requested!=='true')return 'legacy';
+ if(!c.dev||c.requested!=='true')return 'blocked';
  if(!c.stagingRef||!/^[a-z0-9]{20}$/.test(c.stagingRef)||c.stagingRef===liveRef||c.supabaseUrl!=='https://'+c.stagingRef+'.supabase.co')return 'blocked';
  try{const u=new URL(c.origin);if(u.protocol!=='https:'||u.origin!==c.origin||u.hostname.endsWith('.supabase.co')||u.hostname==='scansafe-evacuation-system.vercel.app')return 'blocked'}catch{return 'blocked'}
  return 'staging';
 }
 export function usesILPReview(mode:ILPMode,packet:HouseholdLookup|null){
- return mode!=='legacy'&&packet?.valid===true&&packet.mode==='members'&&packet.reserved_capacity===0;
+ return packet?.valid===true&&packet.mode==='members'&&packet.reserved_capacity===0;
 }
-export function scannerCanRecord(mode:ILPMode,packet:HouseholdLookup|null,legacyAllowed:boolean,action:AttendanceAction){
- if(mode==='legacy')return legacyAllowed;
- if(mode==='blocked'||!packet?.valid||packet.mode!=='members')return false;
+export function scannerCanRecord(mode:ILPMode,packet:HouseholdLookup|null,action:AttendanceAction){
+ if((mode!=='production'&&mode!=='staging')||!packet?.valid||packet.mode!=='members')return false;
  if(Number.isSafeInteger(packet.group_size)&&packet.group_size!>0&&packet.reserved_capacity===packet.group_size)return true;
  if((mode!=='staging'&&mode!=='production')||action!=='arrival'||packet.reserved_capacity!==0)return false;
  try{const person=packet.members?.find(m=>!m.arrived_at);if(!person)return false;makeILPRequest('fixture',packet,[person.person_id]);return true}catch{return false}
@@ -47,12 +46,11 @@ export function makeAuthenticatedTransport(owner:string,session:()=>Promise<Sess
   }finally{clearTimeout(timer)}
  };
 }
-type Dependencies={legacy:(code:string,packet:HouseholdLookup,ids:string[],action:AttendanceAction,reason:string)=>Promise<HouseholdLookup>;transport:()=>ILPTransport;lookup:(code:string)=>Promise<HouseholdLookup>};
+type Dependencies={attendance:(code:string,packet:HouseholdLookup,ids:string[],action:AttendanceAction,reason:string)=>Promise<HouseholdLookup>;transport:()=>ILPTransport;lookup:(code:string)=>Promise<HouseholdLookup>};
 export async function routeScannerAttendance(mode:ILPMode,code:string,packet:HouseholdLookup,ids:string[],action:AttendanceAction,reason:string,deps:Dependencies){
- if(mode==='legacy')return deps.legacy(code,packet,ids,action,reason);
- if(!scannerCanRecord(mode,packet,false,action))throw Error('ILP allocation unavailable. Refresh the household; no automatic fallback.');
- if(packet.reserved_capacity===packet.group_size)return deps.legacy(code,packet,ids,action,reason);
- // This path never calls the legacy writer even after a failure.
+ if(!scannerCanRecord(mode,packet,action))throw Error('ILP allocation unavailable. Refresh the household; no automatic fallback.');
+ if(packet.reserved_capacity===packet.group_size)return deps.attendance(code,packet,ids,action,reason);
+ // First arrival always uses the ILP service; no alternative write on failure.
  const outcome=await submitILPArrival(code,packet,ids,deps.transport(),deps.lookup,true);
  if(outcome.kind!=='confirmed')throw Error(outcome.message);
  return {...outcome.packet,confirmed:true,action:'arrival',recorded_count:ids.length};
