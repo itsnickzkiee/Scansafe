@@ -1,11 +1,14 @@
+import {canonicalIdNumber} from './identityNumber';
+import {validateCaptureSides,type IdCapture} from './idCaptureSides';
+import {requireAdultBirthDate} from './representativeAge';
 import {withChatAttachments} from './chatImages';
 import {backend,readProfile,type LiveSpace} from './supabase';
 import {validNeedRecipient,validNeedPriority,validNeedTracking,type NeedRecord,type NeedItem} from './operations';
 import type {Message} from './communications';
-export type Registration={full_name:string;email:string;age:string;gender:string;group_size:string;needs:string;address:string;barangay:string;city:string;valid_id_type:string;valid_id_number:string;contact_number:string;emergency_contact:string};
-export type OwnRecord={auth_user_id:string;evacuee_id:number;group_id:number;registration_code:string;full_name:string;email:string;age:number;gender:string;group_size:number;needs_summary:string;address:string;barangay:string;city:string;valid_id_type:string;valid_id_number:string;contact_number?:string;emergency_contact?:string;approval_status:string;current_status:string};
+export type Registration={full_name:string;email:string;age:string;birth_date?:string;gender:string;group_size:string;needs:string;address:string;barangay:string;city:string;valid_id_type:string;valid_id_number:string;contact_number:string;emergency_contact:string};
+export type OwnRecord={auth_user_id:string;evacuee_id:number;group_id:number;registration_code:string;full_name:string;email:string;age:number;birth_date?:string|null;gender:string;group_size:number;needs_summary:string;address:string;barangay:string;city:string;valid_id_type:string;valid_id_number:string;contact_number?:string;emergency_contact?:string;approval_status:string;current_status:string};
 export type Account={evacuee:OwnRecord|null;barcode:{barcode_value:string;status:string;evacuee_id?:number}|null;assignment:{assignment_id:number;group_id:number;space_id:number;assignment_status:string}|null;space:LiveSpace|null;shelter:{shelter_name:string}|null;warnings?:string[]};
-export type Media={owner_id:string;evacuee_id:number|null;profile_photo:{path:string;uploaded_at:string}|null;valid_id:{path:string;uploaded_at:string}|null};
+export type Media={owner_id:string;evacuee_id:number|null;profile_photo:{path:string;uploaded_at:string}|null;valid_id:{path:string;uploaded_at:string}|null;valid_id_back?:{path:string;uploaded_at:string}|null;id_capture_mode?:'separate'|'legacy'|'missing';id_capture_ready?:boolean;id_capture_requires_back?:boolean};
 export type Correction={registration:Record<string,unknown>|null;evacuee_id:number;approval_status:string;issues:string[];note?:string;rejected_at:string;requires_new_id:boolean;valid_id_uploaded_at?:string};
 export type Stay={previous_stay?:{history_id:number;operation_id:number;arrival_time?:string|null;departure_time?:string|null;stay_duration_seconds?:number|null;space_name?:string|null;shelter_name?:string|null;release_reason?:string|null;status:string}|null;readmission_ready?:boolean;group_id:number;operation_name:string;stay_status:string;arrival_time?:string;departure_time?:string;stay_duration_seconds?:number;space_name?:string;shelter_name?:string;cooldown_remaining_seconds?:number};
 export type OwnNeeds={owner_id:string;mode:string;eligible:boolean;eligibility_reason?:string;requests:NeedRecord[];account?:{assignment_id:number;space_id:number;space_name?:string;space_code?:string}};
@@ -59,7 +62,7 @@ export async function readAccount():Promise<Account>{
  return d;
 }
 
-export async function readMedia():Promise<Media>{const u=await owner(),d=await ownRpc<Media>('get_my_scansafe_media');if(d?.owner_id!==u.id||[d.profile_photo,d.valid_id].some(m=>m&&!m.path.startsWith(u.id+'/')))throw Error('Media ownership could not be verified.');return d}
+export async function readMedia():Promise<Media>{const u=await owner(),d=await ownRpc<Media>('get_my_scansafe_media');if(d?.owner_id!==u.id||[d.profile_photo,d.valid_id,d.valid_id_back].some(m=>m&&!m.path.startsWith(u.id+'/')))throw Error('Media ownership could not be verified.');return d}
 export async function recoverRegistration(){const u=await owner();const p=await readProfile(u.id).catch(()=>null);if(p&&p.role!=='evacuee')throw Error('Only evacuee accounts may use registration recovery.');if(!p&&u.user_metadata?.role!=='evacuee')throw Error('Contact the account administrator.');const d=await ownRpc<{status:string;evacuee_id:number|null;registration_code:string|null;needs_registration_id:boolean}>('scansafe_repair_my_registration_link');if(!d||!['linked','repaired','completion_required'].includes(d.status))throw Error('Registration recovery not confirmed.');return d}
 export const coverageBarangays=['Abangan Norte','Abangan Sur'] as const;
 export const coverageMunicipality='Marilao';
@@ -72,7 +75,7 @@ export function validateRegistration(f:Registration){
  validateRegistrationCoverage(f);
  if(!/^[\p{L}\p{M}][\p{L}\p{M} .,'’\-]*$/u.test(f.full_name.trim())||f.full_name.trim().length>150)throw Error('Enter a valid full name using letters and name punctuation only.');
  if(!/^\d{1,3}$/.test(f.age)||!/^\d{1,2}$/.test(f.group_size))throw Error('Age and household size must contain digits only.');
- if(f.valid_id_type==='National ID'?!/^\d{16}$/.test(f.valid_id_number.trim().replace(/[- ]/g,'')):!(/^[A-Za-z0-9][A-Za-z0-9 /-]{1,39}$/.test(f.valid_id_number.trim())))throw Error('Check the ID number format.');
+ canonicalIdNumber(f.valid_id_type,f.valid_id_number);
  if(f.address.trim().length>250||f.needs.trim().length>500)throw Error('Address or assistance notes are too long.');
  if(f.contact_number.trim()&&!/^09\d{9}$/.test(f.contact_number.trim()))throw Error('Contact number must be an 11-digit mobile number starting with 09.');
  const age=Number(f.age),size=Number(f.group_size);
@@ -97,29 +100,37 @@ export async function uploadMedia(file:File,kind:'profile'|'valid-id'){
  // Do not delete any object on ambiguous responses; the existing backend metadata remains authoritative.
  return d;
 }
+export async function validateIdCapture(c:IdCapture,idType:string){await validateCaptureSides(c,idType);await validateImage(c.front);if(c.back)await validateImage(c.back)}
+export async function uploadIdCapture(c:IdCapture,idType:string){
+ await validateIdCapture(c,idType);const u=await owner(),sb=backend(),bucket=sb.storage.from('scansafe-account-media');
+ async function uploadSide(file:File){const ext=await validateImage(file),path=u.id+'/valid-id/'+crypto.randomUUID()+'.'+ext;const {error}=await bucket.upload(path,file,{contentType:file.type,cacheControl:'300',upsert:false});if(error)throw Error('ID image upload failed. Retry both required sides.');await ensure(u.id);return path}
+ const front=await uploadSide(c.front),back=c.back?await uploadSide(c.back):null;
+ const d=await ownRpc<Media>('save_scansafe_id_capture',{p_id_type:idType,p_front_path:front,p_back_path:back});
+ if(d?.owner_id!==u.id||d.valid_id?.path!==front||(d.valid_id_back?.path??null)!==back||d.id_capture_mode!=='separate')throw Error('Required ID images were not confirmed. Refresh before retrying.');return d;
+}
 export async function signedImage(path:string){const u=await owner();if(!path.startsWith(u.id+'/'))throw Error('Image ownership mismatch.');const {data,error}=await backend().storage.from('scansafe-account-media').createSignedUrl(path,300);await ensure(u.id);if(error||!data?.signedUrl)throw Error('Private preview unavailable.');return data.signedUrl}
-export async function completeRegistration(f:Registration,file:File,members:import('./household').Member[],contact:import('./household').Contact,smsOptIn=false,transactionalOptIn?:boolean){
- await validateImage(file);const payload=registrationPayload(f),u=await owner();
+export async function completeRegistration(f:Registration,file:File|IdCapture,members:import('./household').Member[],contact:import('./household').Contact,smsOptIn=false,transactionalOptIn?:boolean){
+ if('front' in file)await validateIdCapture(file,f.valid_id_type);else{if(f.birth_date)throw Error('Capture the required ID sides before registering.');await validateImage(file)}const birth=f.birth_date||undefined;const adultAge=birth?requireAdultBirthDate(birth):undefined;const payload=registrationPayload(adultAge===undefined?f:{...f,age:String(adultAge)}),u=await owner();
  if(u.email?.trim().toLowerCase()!==payload.p_email)throw Error('Registration email must match your account.');
  const {validateRoster,readHousehold}=await import('./household');
- validateRoster({declared_size:payload.p_group_size,representative:{full_name:payload.p_full_name,age:payload.p_age,birth_date:null,gender:payload.p_gender}},members,contact);
+ validateRoster({declared_size:payload.p_group_size,representative:{full_name:payload.p_full_name,age:payload.p_age,birth_date:birth??null,gender:payload.p_gender}},members,contact);
  const recovery=await recoverRegistration();const current=await readAccount();await ensure(u.id);
  if(recovery.status!=='completion_required'||current.evacuee)throw Error('Existing registration found. Resume the saved registration instead of creating another.');
- const d=await ownRpc<{status:string;registration_code:string;evacuee_id:number;roster_revision:number;requires_id_upload:boolean;sms_enabled:boolean;transactional_sms_enabled?:boolean}>(transactionalOptIn===undefined?'complete_scansafe_registration_v3':'complete_scansafe_registration_v4',{...payload,p_sms_opt_in:smsOptIn,...(transactionalOptIn===undefined?{}:{p_transactional_sms_opt_in:transactionalOptIn}),p_members:members.map(m=>({full_name:m.full_name.trim(),birth_date:m.birth_date||null,gender:m.gender,relationship:m.relationship,assistance_categories:m.assistance_categories,assistance_notes:m.assistance_notes.trim()})),p_contact:Object.fromEntries(Object.entries(contact).map(([k,v])=>[k,v.trim()]))});
- if(d?.status!=='created'||typeof d.registration_code!=='string'||!d.registration_code||!Number.isSafeInteger(d.evacuee_id)||d.evacuee_id<1||d.roster_revision!==1||d.requires_id_upload!==true||d.sms_enabled!==smsOptIn||transactionalOptIn!==undefined&&d.transactional_sms_enabled!==transactionalOptIn)throw Error('Registration result not confirmed. Check saved registration before retrying.');
+ const {p_age,...base}=payload;const d=await ownRpc<{status:string;registration_code:string;evacuee_id:number;roster_revision:number;requires_id_upload:boolean;sms_enabled:boolean;transactional_sms_enabled?:boolean;birth_date?:string;age?:number}>(birth?'complete_scansafe_registration_v5':transactionalOptIn===undefined?'complete_scansafe_registration_v3':'complete_scansafe_registration_v4',{...(birth?{...base,p_birth_date:birth}:payload),p_sms_opt_in:smsOptIn,...(birth?{p_transactional_sms_opt_in:transactionalOptIn??false}:transactionalOptIn===undefined?{}:{p_transactional_sms_opt_in:transactionalOptIn}),p_members:members.map(m=>({full_name:m.full_name.trim(),birth_date:m.birth_date||null,gender:m.gender,relationship:m.relationship,assistance_categories:m.assistance_categories,assistance_notes:m.assistance_notes.trim()})),p_contact:Object.fromEntries(Object.entries(contact).map(([k,v])=>[k,v.trim()]))});
+ if(d?.status!=='created'||typeof d.registration_code!=='string'||!d.registration_code||!Number.isSafeInteger(d.evacuee_id)||d.evacuee_id<1||d.roster_revision!==1||d.requires_id_upload!==true||d.sms_enabled!==smsOptIn||transactionalOptIn!==undefined&&d.transactional_sms_enabled!==transactionalOptIn||birth&&(d.birth_date!==birth||d.age!==adultAge))throw Error('Registration result not confirmed. Check saved registration before retrying.');
  const saved=await readAccount();await ensure(u.id);
- if(saved.evacuee?.evacuee_id!==d.evacuee_id||saved.evacuee.approval_status!=='pending')throw Error('Saved registration could not be confirmed. Check saved registration before retrying.');
- const roster=await readHousehold(d.evacuee_id);if(roster.revision!==1||roster.status!=='reported'||roster.declared_size!==payload.p_group_size||roster.viewer_id!==u.id)throw Error('Saved household roster could not be confirmed. Check saved registration.');
+ if(saved.evacuee?.evacuee_id!==d.evacuee_id||saved.evacuee.approval_status!=='pending'||birth&&saved.evacuee.birth_date!==birth)throw Error('Saved registration could not be confirmed. Check saved registration before retrying.');
+ const roster=await readHousehold(d.evacuee_id);if(roster.revision!==1||roster.status!=='reported'||roster.declared_size!==payload.p_group_size||roster.viewer_id!==u.id||birth&&(roster.representative?.birth_date!==birth||roster.members?.[0]?.birth_date!==birth))throw Error('Saved household roster could not be confirmed. Check saved registration.');
  await ensure(u.id);
- try{const media=await uploadMedia(file,'valid-id');if(media.evacuee_id!==d.evacuee_id||!media.valid_id?.path)throw Error('Image record mismatch.');await ensure(u.id)}catch{throw Error('Registration and household roster are saved, but ID upload was not confirmed. Resume the saved registration to capture the missing ID. Approval is blocked until the ID is recorded.')}
+ try{const media='front' in file?await uploadIdCapture(file,f.valid_id_type):await uploadMedia(file,'valid-id');if(media.evacuee_id!==d.evacuee_id||!media.valid_id?.path||'front' in file&&media.id_capture_ready!==true)throw Error('Image record mismatch.');await ensure(u.id)}catch{throw Error('Registration and household roster are saved, but ID upload was not confirmed. Resume the saved registration to capture the missing ID. Approval is blocked until the ID is recorded.')}
  return d;
 }
 export async function readCorrection(){const a=await readAccount(),d=await ownRpc<Correction>('get_my_registration_correction');if(d?.registration&&d.evacuee_id!==a.evacuee?.evacuee_id)throw Error('Correction record mismatch.');return d}
-export async function resubmit(f:Registration,file:File|null){
+export async function resubmit(f:Registration,file:File|IdCapture|null){
  const c=await readCorrection();if(c?.approval_status!=='rejected')throw Error('Only rejected registrations may be corrected.');
  const {p_email,...base}=registrationPayload(f);
  if(c.requires_new_id&&!file)throw Error('A new valid ID image is required.');
- if(file)await uploadMedia(file,'valid-id');
+ if(file){if('front' in file)await uploadIdCapture(file,f.valid_id_type);else await uploadMedia(file,'valid-id')}
  const d=await ownRpc<{resubmitted:boolean;evacuee_id:number;approval_status:string}>('resubmit_my_registration_correction',{...base,p_contact_number:f.contact_number.trim()||null,p_emergency_contact:f.emergency_contact.trim()||null});
  if(d?.resubmitted!==true||d.evacuee_id!==c.evacuee_id||d.approval_status!=='pending')throw Error('Resubmission not confirmed. Refresh before retrying.');return d;
 }

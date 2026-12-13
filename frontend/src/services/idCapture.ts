@@ -1,6 +1,7 @@
-﻿// Recognition candidates are suggestions, not proof of identity or document authenticity.
+﻿import {canonicalIdNumber} from './identityNumber';
+// Recognition candidates are suggestions, not proof of identity or document authenticity.
 export function idNumberCandidate(text:string,idType:string,confidence=100):string|null{
- if(!Number.isFinite(confidence)||confidence<60)return null;
+ if(!Number.isFinite(confidence)||confidence<80)return null;
  const unique=(xs:string[])=>{const items=[...new Set(xs)];return items.length===1?items[0]:null};
  if(idType==='National ID'){
   // Accept a unique printed 16-digit card number (PCN); never infer missing digits.
@@ -8,13 +9,9 @@ export function idNumberCandidate(text:string,idType:string,confidence=100):stri
   return unique(matches);
  }
  const matches=Array.from(text.matchAll(/(?:ID\s*(?:NO\.?|NUMBER)|LICENSE\s*(?:NO\.?|NUMBER)|PASSPORT\s*(?:NO\.?|NUMBER)|CARD\s*(?:NO\.?|NUMBER))\s*[:#]?\s*([A-Z0-9][A-Z0-9/-]{3,39})/gi),m=>m[1].toUpperCase()).filter(v=>/\d/.test(v));
- return unique(matches);
+ return unique(matches.filter(v=>{try{canonicalIdNumber(idType,v);return true}catch{return false}}));
 }
-export function validateIdNumber(idType:string,value:string){
- const v=value.trim();
- if(idType==='National ID'&&!/^\d{16}$/.test(v.replace(/[- ]/g,'')))throw Error('National ID card number must contain exactly 16 digits.');
- if(idType!=='National ID'&&(!/^[A-Za-z0-9][A-Za-z0-9 /-]{1,39}$/.test(v)))throw Error('Enter the printed ID number (2-40 letters, numbers, spaces, hyphens or slashes).');
-}
+export function validateIdNumber(idType:string,value:string){return canonicalIdNumber(idType,value)}
 export function checkFrame(image:ImageData){
  let total=0,squared=0,n=0,edges=0;
  const {data,width,height}=image;const luminance=(p:number)=>data[p]*.299+data[p+1]*.587+data[p+2]*.114;

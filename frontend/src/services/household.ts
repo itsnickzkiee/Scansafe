@@ -19,7 +19,7 @@ export async function readHousehold(id:number,staff=false):Promise<Household>{
 }
 export function createDraft(d:Household){
  const members:Member[]=Array.from({length:d.declared_size},(_,i)=>{
- const existing=d.members[i];return {ordinal:i+1,full_name:i===0?d.representative.full_name:existing?.full_name??'',birth_date:existing?.birth_date??(i===0?d.representative.birth_date:null),gender:existing?.gender??(i===0&&genders.includes(d.representative.gender??'')?d.representative.gender!:'Not recorded'),relationship:i===0?'Representative':existing?.relationship??'',assistance_categories:[...(existing?.assistance_categories??[])],assistance_notes:existing?.assistance_notes??''};
+ const existing=d.members[i];return {ordinal:i+1,full_name:i===0?d.representative.full_name:existing?.full_name??'',birth_date:i===0&&d.representative.birth_date?d.representative.birth_date:existing?.birth_date??null,gender:existing?.gender??(i===0&&genders.includes(d.representative.gender??'')?d.representative.gender!:'Not recorded'),relationship:i===0?'Representative':existing?.relationship??'',assistance_categories:[...(existing?.assistance_categories??[])],assistance_notes:existing?.assistance_notes??''};
  });
  const contact:Contact={primary_contact:d.contact?.primary_contact??d.legacy_contact??'',alternate_contact:d.contact?.alternate_contact??'',emergency_name:d.contact?.emergency_name??'',emergency_contact:d.contact?.emergency_contact??'',emergency_relationship:d.contact?.emergency_relationship??''};
  return {members,contact};

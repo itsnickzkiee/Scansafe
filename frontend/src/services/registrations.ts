@@ -2,7 +2,7 @@
 
 export type RecordRow = {
  evacuee_id:number; group_id?:number; registration_code:string; full_name:string;
- email?:string; age?:number; gender?:string; group_size?:number;
+ email?:string; age?:number; birth_date?:string|null; id_capture_required?:boolean; gender?:string; group_size?:number;
  address?:string; barangay?:string; city?:string; needs_summary?:string;
  approval_status:string; current_status:string; stay_status?:string;
  barcode_value?:string|null; assigned_space_name?:string|null; assigned_space_code?:string|null;
@@ -11,7 +11,7 @@ export type RecordRow = {
  valid_id_type?:string; valid_id_number?:string; accessibility_required?:boolean;
 };
 type Media = { path:string; uploaded_at?:string }|null;
-export type Review = {evacuee:RecordRow; group?:{group_size:number}; needs?:{need_type?:string;description?:string}[]; valid_id:Media; profile_photo:Media};
+export type Review = {evacuee:RecordRow; group?:{group_size:number}; needs?:{need_type?:string;description?:string}[]; valid_id:Media; valid_id_back?:Media; id_capture_mode?:'separate'|'legacy'|'missing'; id_capture_requires_back?:boolean; profile_photo:Media};
 export type History = {review_id:number;action:string;actor_name:string;issues?:string[];note?:string;revision?:number;created_at:string;snapshot?:Record<string,unknown>};
 export const reviewIssues = {invalid_id:'Invalid ID',id_unreadable:'ID image unreadable',id_mismatch:'ID mismatch',missing_information:'Missing information',address_verification:'Address needs verification',other:'Other'} as const;
 export type Issue=keyof typeof reviewIssues;
@@ -84,8 +84,8 @@ export async function decide(id:number,decision:'approve'|'reject',issues:Issue[
 
 
 
-export type VerificationChecks={identity:boolean;address:boolean;household:boolean;assistance:boolean};
-export type VerificationPacket={viewer_id:string;evacuee_id:number;review:Review;household:import('./household').Household|null;review_token:string;required:boolean;roster_ready:boolean;id_ready:boolean;duplicate_count:number;last_verification:{reviewed_at:string;registration_revision:number;roster_revision:number}|null};
+export type VerificationChecks={identity:boolean;address:boolean;household:boolean;assistance:boolean;possible_identity_reviewed?:boolean;possible_identity_reason?:string};
+export type VerificationPacket={viewer_id:string;evacuee_id:number;review:Review;household:import('./household').Household|null;review_token:string;required:boolean;roster_ready:boolean;id_ready:boolean;duplicate_count:number;possible_identity_count?:number;id_number_format_valid?:boolean;last_verification:{reviewed_at:string;registration_revision:number;roster_revision:number}|null};
 export async function readVerification(id:number):Promise<VerificationPacket>{
  const sb=backend(),s=await sb.auth.getSession(),uid=s.data.session?.user.id;
  if(s.error||!uid)throw Error('Sign in again.');
@@ -93,12 +93,13 @@ export async function readVerification(id:number):Promise<VerificationPacket>{
  const after=await sb.auth.getSession();
  if(after.error||after.data.session?.user.id!==uid)throw Error('Account changed. Sign in again.');
  if(error)throw Error('Verification data unavailable ('+(error.code??'unknown')+').');
- if(data?.viewer_id!==uid||Number(data.evacuee_id)!==id||Number(data.review?.evacuee?.evacuee_id)!==id||typeof data.review_token!=='string'||! /^[a-f0-9]{32}$/.test(data.review_token)||typeof data.required!=='boolean'||typeof data.id_ready!=='boolean'||typeof data.roster_ready!=='boolean'||!Number.isSafeInteger(data.duplicate_count)||data.duplicate_count<0|| (data.household&&(data.household.viewer_id!==uid||Number(data.household.evacuee_id)!==id||!Array.isArray(data.household.members)))||(data.roster_ready&&(!data.household||data.household.status!=='reported'||data.household.members.length!==data.household.declared_size||!data.household.contact))||(data.id_ready&&!data.review.valid_id?.path))throw Error('Verification response could not be confirmed.');
+ if(data?.viewer_id!==uid||Number(data.evacuee_id)!==id||Number(data.review?.evacuee?.evacuee_id)!==id||typeof data.review_token!=='string'||! /^[a-f0-9]{32}$/.test(data.review_token)||typeof data.required!=='boolean'||typeof data.id_ready!=='boolean'||typeof data.roster_ready!=='boolean'||!Number.isSafeInteger(data.duplicate_count)||data.duplicate_count<0||(data.possible_identity_count!==undefined&&(!Number.isSafeInteger(data.possible_identity_count)||data.possible_identity_count<0))||(data.id_number_format_valid!==undefined&&typeof data.id_number_format_valid!=='boolean')|| (data.household&&(data.household.viewer_id!==uid||Number(data.household.evacuee_id)!==id||!Array.isArray(data.household.members)))||(data.roster_ready&&(!data.household||data.household.status!=='reported'||data.household.members.length!==data.household.declared_size||!data.household.contact))||(data.id_ready&&(!data.review.valid_id?.path||data.review.id_capture_requires_back===true&&!data.review.valid_id_back?.path)))throw Error('Verification response could not be confirmed.');
  return data as VerificationPacket;
 }
 export async function decideVerified(packet:VerificationPacket,action:'approve'|'reject',checks:VerificationChecks,issues:Issue[],note:string){
  if(packet.review.evacuee.approval_status!=='pending')throw Error('Registration is no longer pending.');
  if(action==='approve'&&(!packet.roster_ready||!packet.id_ready||packet.duplicate_count!==0||!checks.identity||!checks.address||!checks.household||!checks.assistance))throw Error('Complete all review checks and resolve missing information or duplicate ID.');
+ if(action==='approve'&&((packet.review.evacuee.id_capture_required&&packet.id_number_format_valid!==true)||((packet.possible_identity_count??0)>0&&(!checks.possible_identity_reviewed||!checks.possible_identity_reason?.trim()||checks.possible_identity_reason.trim().length>500))))throw Error('Complete the identity number and possible matching identity review.');
  if(action==='reject'&&(!issues.length||issues.some(i=>!Object.hasOwn(reviewIssues,i))||(issues.includes('other')&&!note.trim())||note.length>1000))throw Error('Select valid correction reasons and add a note when required.');
  const sb=backend(),s=await sb.auth.getSession();
  if(s.error||s.data.session?.user.id!==packet.viewer_id)throw Error('Account changed.');
