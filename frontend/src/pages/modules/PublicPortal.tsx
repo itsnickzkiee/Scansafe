@@ -23,6 +23,9 @@ import {HouseholdPanel} from '../../components/HouseholdPanel';
 
 
 import {NotificationList,useNotifications} from '../../components/NotificationCenter';
+import {SoundPreferences} from '../../components/SoundPreferences';
+import {useScanReceiptSound} from '../../hooks/useScanReceiptSound';
+import './settings-compact.css';
 import {readAccount,readStay,readMap,readCorrection,recoverRegistration,uploadMedia,readOwnNeeds,submitNeed,type Account,type OwnRecord} from '../../services/evacuee';
 import {needRecipientLabel,operationalPriorities,remainingNeed,needDisplayStatuses,needDisplayStatus,needDisplayLabel,needHistoryLabel,type NeedItem} from '../../services/operations';
 import {readVerifiedMembers} from '../../services/verifiedMembers';
@@ -78,6 +81,9 @@ export default function PublicPortal({owner,email,name,onExit}:{owner:string;ema
  const [hidden,H]=useState(false),[mobile,M]=useState(()=>window.matchMedia('(max-width:760px)').matches),[opened,O]=useState(false),[profile,P]=useState(false);
  const side=useRef<HTMLElement>(null),toggle=useRef<HTMLButtonElement>(null),heading=useRef<HTMLHeadingElement>(null),main=useRef<HTMLElement>(null);
  const record=state.data?.evacuee,notices=useNotifications();
+ const notificationAudio=useScanReceiptSound(owner,'notice');
+ const heardNotices=useRef<{owner:string;ids:Set<number>}|null>(null);
+ useEffect(()=>{const d=notices.data;if(notices.error||d?.owner_id!==owner)return;const ids=d.items.map(n=>Number(n.notification_id));const previous=heardNotices.current;if(!previous||previous.owner!==owner){heardNotices.current={owner,ids:new Set(ids)};return}if(d.items.some(n=>!n.is_read&&!previous.ids.has(Number(n.notification_id))))notificationAudio.play();for(const id of ids)previous.ids.add(id)},[owner,notices.data,notices.error,notificationAudio.play]);
  const media=useAccountMedia(owner,record?.evacuee_id),photoPath=media.data?.profile_photo?.path;
  const expanded=mobile?opened:!hidden,unread=!notices.error&&notices.data?.owner_id===owner?notices.data.unread_count:undefined;
  useEffect(()=>{const q=window.matchMedia('(max-width:760px)');const change=()=>{M(q.matches);O(false)};q.addEventListener('change',change);return()=>q.removeEventListener('change',change)},[]);
@@ -108,7 +114,7 @@ export default function PublicPortal({owner,email,name,onExit}:{owner:string;ema
  {tab==='Needs Requests'&&<OwnNeeds key={record.evacuee_id} evacueeId={record.evacuee_id}/>}
  {tab==='Messages'&&<EvacueeChat owner={owner} onAnnouncements={()=>go('Announcements')}/>}
  {tab==='Announcements'&&<><AnnouncementInbox owner={owner} state={notices}/><MemberSmsContacts key={owner+':'+record.evacuee_id} owner={owner} evacueeId={Number(record.evacuee_id)}/><StagedPushPreference owner={owner}/></>}
- {tab==='Notifications'&&<div className="ev-notice-live"><section className="ev-refine-banner"><span className="ev-refine-icon"><Bell size={30}/></span><div><small>OFFICIAL SHELTER UPDATES</small><h1>My notifications</h1><p>Review announcements, personal updates and alerts that require acknowledgment.</p></div></section><div className="ev-refine-need-summary"><section><Bell size={22}/><div><small>All notifications</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.total_count:'Unverified'}</strong></div></section><section><MessageSquare size={22}/><div><small>Unread</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.unread_count:'Unverified'}</strong></div></section><section><ClipboardCheck size={22}/><div><small>Needs acknowledgment</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.pending_ack_count??'Unverified':'Unverified'}</strong></div></section></div><NotificationList state={notices} owner={owner} evacuee/><SmsPreferencePanel owner={owner}/><StagedPushPreference owner={owner}/></div>}
+ {tab==='Notifications'&&<div className="ev-notice-live"><section className="ev-refine-banner"><span className="ev-refine-icon"><Bell size={30}/></span><div><small>OFFICIAL SHELTER UPDATES</small><h1>My notifications</h1><p>Review announcements, personal updates and alerts that require acknowledgment.</p></div></section><div className="ev-refine-need-summary"><section><Bell size={22}/><div><small>All notifications</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.total_count:'Unverified'}</strong></div></section><section><MessageSquare size={22}/><div><small>Unread</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.unread_count:'Unverified'}</strong></div></section><section><ClipboardCheck size={22}/><div><small>Needs acknowledgment</small><strong>{!notices.error&&notices.data?.owner_id===owner?notices.data.pending_ack_count??'Unverified':'Unverified'}</strong></div></section></div><Card title="Notification sound"><SoundPreferences key={owner} owner={owner} channel="notice"/></Card><NotificationList state={notices} owner={owner} evacuee/><SmsPreferencePanel owner={owner}/><StagedPushPreference owner={owner}/></div>}
  {tab==='Stay History'&&<EvacueeStayHistory key={owner+':'+record.evacuee_id} owner={owner} evacueeId={Number(record.evacuee_id)} approved={record.approval_status==='approved'}/>}
  </div></>}
  <footer className="ev-live-footer">ScanSafe · Barangay Abangan Norte · Evacuation and shelter management</footer>

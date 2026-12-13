@@ -98,6 +98,8 @@ const server=http.createServer((req,res)=>{
  await run('enter pairing code','(()=>{const e=document.querySelector("input[maxlength]");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"1ABC2DEF3456");e.dispatchEvent(new Event("input",{bubbles:true}))})()','!Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Connect scanner").disabled');
  await run('paired camera appears','Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Connect scanner").click()','!!document.querySelector("#scannerCameraSelect")');
 
+ await run('scanner action buttons aligned','void 0','(()=>{const a=Array.from(document.querySelectorAll(".ss-phone-action-grid button")).map(b=>b.getBoundingClientRect());return a.length===2&&Math.abs(a[0].top-a[1].top)<1&&Math.abs(a[0].width-a[1].width)<1&&Math.abs(a[0].height-a[1].height)<1})()');
+ await run('scanner sound settings expose all four presets','document.querySelector(".ss-settings-section summary").click()','document.querySelector(".ss-sound-preferences select")?.options.length===4');
  await run('enable mobile receipt sound','Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Enable receipt sound").click()','window.fixtureBeeps===1');
  await run('start simulated camera','Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("Start scanning")).click()','document.body.innerText.includes("Fixture camera ready")');
  await run('accepted scan plays sound before attendance confirmation','void window.fixtureDecode("FIXTURE-001")','window.fixtureBeeps===2&&document.body.innerText.includes("Session scan history (1/100)")&&window.fixtureAttendanceCalls===0');

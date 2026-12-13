@@ -107,7 +107,7 @@ export default function Scanner({owner}:{owner:string}){
  if(!networkAvailable()||lock.current||!packet||packet.mode!=='members'||!selected.length||error||!canRecord)return;
  if(attendanceAction==='departure'&&!reason.trim())return;if(!window.confirm('Confirm '+attendanceAction+' of '+selected.length+' selected person(s)? Household reservation stays in place.'))return;
  const epoch=networkEpoch.current;lock.current=true;B(true);E('');AM('');
- const beep=prepareScanSound(loadPreferences(owner).scanSound);
+ const prefs=loadPreferences(owner);const beep=prepareScanSound(prefs.scanSound,prefs.scanTone);
  try{const d=await recordScannerAttendance(submitted,packet,selected,attendanceAction,reason);if(mounted.current&&epoch===networkEpoch.current&&networkAvailable()){P(d);Sel([]);AM(d.recorded_count+' member '+attendanceAction+'(s) recorded.');Reason('');beep()}}catch(x){if(mounted.current){E(x instanceof Error?x.message:'Arrival not confirmed.');P(null);Sel([])}}finally{lock.current=false;if(mounted.current){B(false);history.refresh()}}
  }
  const logs=history.data??[];

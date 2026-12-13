@@ -1,0 +1,8 @@
+import {useState} from 'react';
+import {loadPreferences,savePreferences,soundPresets,prepareScanSound,type SoundPreset} from '../services/preferences';
+export function SoundPreferences({owner,channel}:{owner:string;channel:'scan'|'notice'}){
+ const [prefs,P]=useState(()=>loadPreferences(owner)),[message,M]=useState('');
+ const tone=channel==='scan'?prefs.scanTone:prefs.noticeTone,enabled=channel==='scan'?prefs.scanSound:prefs.noticeSound;
+ function save(){try{const current=loadPreferences(owner);savePreferences(owner,channel==='scan'?{...current,scanTone:tone,scanSound:enabled}:{...current,noticeTone:tone,noticeSound:enabled});M('Sound preference saved on this device.')}catch{M('Sound preference could not be saved.')}}
+ return <div className="ss-sound-preferences"><label className="check"><input type="checkbox" checked={enabled} onChange={e=>{P(old=>channel==='scan'?{...old,scanSound:e.target.checked}:{...old,noticeSound:e.target.checked});M('')}}/> {channel==='scan'?'Scanner receipt sound':'New in-app notification sound'}</label><div className="ss-sound-choice"><label>Sound preset<select value={tone} onChange={e=>{const value=e.target.value as SoundPreset;P(old=>channel==='scan'?{...old,scanTone:value}:{...old,noticeTone:value});M('')}}>{Object.entries(soundPresets).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</select></label><button type="button" onClick={()=>prepareScanSound(true,tone)()}>Preview</button></div><button type="button" className="primary" onClick={save}>Save sound preference</button><small>Applies to this account on this device. Browser audio may require a tap first.</small>{message&&<p role="status">{message}</p>}</div>
+}

@@ -1,0 +1,16 @@
+.ss-settings-section{border:1px solid #dce5ef;border-radius:14px;background:#fff;min-width:0;overflow:hidden}
+.ss-settings-section>summary{padding:14px 16px;cursor:pointer;font-size:14px;font-weight:700;color:#253c58}
+.ss-settings-section>summary small{display:block;margin:3px 0 0 18px;font-weight:400}
+.ss-settings-section[open]>summary{border-bottom:1px solid #e2e8f0;background:#f6f8fc}
+.admin-settings .ss-settings-section>.panel{margin:0;border:0;border-radius:0;box-shadow:none;min-width:0}
+.admin-settings .table-scroll{max-height:300px;overflow:auto;scrollbar-width:thin}
+.admin-settings .table-scroll th{position:sticky;top:0;z-index:1}
+.ss-sound-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;min-width:0;margin:8px 0}
+.ss-sound-choice label{min-width:0;margin:0}
+.ss-sound-choice select{width:100%;min-width:0;margin-bottom:0}
+.ss-sound-choice button{min-height:44px;margin:0}
+.ss-sound-preferences{display:grid;gap:8px;min-width:0;padding:10px 0}
+.ss-sound-preferences .check{display:flex;align-items:center;gap:8px}
+.ss-sound-preferences .check input{width:auto;flex:none}
+.ss-sound-preferences p{margin:0}
+@media(max-width:380px){.ss-sound-choice{grid-template-columns:1fr}}
