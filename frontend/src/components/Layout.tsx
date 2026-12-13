@@ -1,10 +1,11 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, ClipboardList, Users, ScanBarcode, Map, Package, ShieldCheck, MessageSquare, BarChart3, UserCog, Settings, Globe, PanelLeftClose, PanelLeftOpen, Bell, ChevronDown, LogOut } from 'lucide-react';
+import { LayoutDashboard, ClipboardList, Users, ScanBarcode, Map, Package, ShieldCheck, MessageSquare, BarChart3, UserCog, Settings, Globe, PanelLeftClose, PanelLeftOpen, Bell, ChevronDown, LogOut, ArrowLeft } from 'lucide-react';
 import { Brand } from './UI';
 import { useNotifications,NotificationList } from './NotificationCenter';
 import type { Profile } from '../services/supabase';
 import './sidebar-edge.css';
+import './dashboard-return.css';
 
 const groups: [string, [string, string, typeof LayoutDashboard][]][] = [
   ['OVERVIEW', [['dashboard', 'Dashboard', LayoutDashboard]]],
@@ -16,7 +17,7 @@ const groups: [string, [string, string, typeof LayoutDashboard][]][] = [
     ['needs', 'Needs Requests', Package],
     ['operations', 'Evacuation Operations', ShieldCheck],
   ]],
-  ['COMMUNICATION & REPORTS', [['messages', 'Messages', MessageSquare], ['notifications', 'Notifications', Bell], ['reports', 'Reports & Analytics', BarChart3]]],
+  ['COMMUNICATION & REPORTS', [['messages', 'Messages', MessageSquare], ['reports', 'Reports & Analytics', BarChart3]]],
   ['ADMINISTRATION', [['users', 'User Management', UserCog], ['settings', 'Settings', Settings], ['diagnostics', 'Connection Diagnostics', Globe]]],
 ];
 const mobileQuery = '(max-width: 760px)';
@@ -100,7 +101,8 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
     return () => document.removeEventListener('keydown', handleKey);
   }, [mobileOpen, menu]);
 
-  const name = groups.flatMap(([, entries]) => entries).find(([path]) => loc.pathname.endsWith('/' + path))?.[1] ?? 'Dashboard';
+  const isDashboard = loc.pathname.replace(/\/+$/, '') === '/app/dashboard' || loc.pathname.replace(/\/+$/, '') === '/app';
+  const name = loc.pathname.replace(/\/+$/, '') === '/app/notifications' ? 'Notifications' : groups.flatMap(([, entries]) => entries).find(([path]) => loc.pathname.replace(/\/+$/, '').endsWith('/' + path))?.[1] ?? 'Dashboard';
   return (
     <div className={`shell ss-edge-shell ${hidden ? 'nav-hidden' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
       <button type="button" className="backdrop" aria-label="Close navigation" tabIndex={-1} hidden={!mobileOpen} onClick={closeMobile} />
@@ -147,7 +149,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
             </div>
           </div>
         </header>
-        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet /></main>
+        <main key={loc.pathname} className={loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet /></main>
       </div>
     </div>
   );
