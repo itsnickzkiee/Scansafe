@@ -9,6 +9,15 @@ async function rpc(name:string,args:Record<string,unknown>={}){
  if(error)throw new Error(error.message||'Backend request failed.');
  return data;
 }
+export type ChatAssignmentStatus={viewer_id:string;evacuee_user_id:string;enabled:boolean;reason:string|null};
+export async function readChatAssignmentStatus(target:string,expectedOwner:string):Promise<ChatAssignmentStatus>{
+ const sb=backend(),before=await sb.auth.getSession();
+ if(!target||!expectedOwner||before.error||before.data.session?.user.id!==expectedOwner)throw Error('Chat account changed. Sign in again.');
+ const d=await rpc('get_scansafe_chat_assignment_status',{p_user:target});
+ const after=await sb.auth.getSession();
+ if(after.error||after.data.session?.user.id!==expectedOwner||d?.viewer_id!==expectedOwner||d.evacuee_user_id!==target||typeof d.enabled!=='boolean'||(d.reason!==null&&typeof d.reason!=='string'))throw Error('Chat availability could not be verified.');
+ return d;
+}
 export async function readContacts():Promise<Contact[]>{
  const sb=backend();
  for(const name of ['get_staff_message_contacts_v4','get_staff_message_contacts_v3','get_staff_message_contacts_v2','get_staff_message_contacts']){
