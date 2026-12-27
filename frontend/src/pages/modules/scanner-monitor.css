@@ -46,3 +46,6 @@
 .scanner-household-note{margin:0;padding:10px 24px;color:#166534;font-size:13px}
 .scanner-connection-state>small{width:100%;color:#64748b}.scanner-connection-state>div{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 @media(max-width:540px){.scanner-facts{grid-template-columns:1fr}.scanner-facts>div+div{border-left:0;border-top:1px solid #e2e8f0}.scanner-household-head,.scanner-member,.scanner-household-foot{padding-inline:14px}}
+/* Plain cards in the connection panel: no coloured side stripe or tinted fill. */
+.admin-scanner .scanner-main .notice{border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#172b4d;padding:14px}
+.admin-scanner .scanner-main .notice[role=alert]{border-color:#f1b5ae;background:#fef2f2;color:#8f1a12}
