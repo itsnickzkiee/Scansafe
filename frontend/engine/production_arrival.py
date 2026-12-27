@@ -1,6 +1,7 @@
 """Permanent production route, inaccessible until coordinated server activation."""
 import os
 import re
+import sys
 import threading
 import time
 from .arrival_service import MAX_BODY, MAX_TOKEN, parse_request, ServiceError
@@ -56,7 +57,12 @@ def handle(method,path,headers,read_body,env=None,factory=make_request_service,a
         body=read_body(int(n))
         if len(body)!=int(n):return error(400,"INVALID_REQUEST")
         parser(body)
-        return factory(e).handle(auth,body)
+        try:service=factory(e)
+        except ValueError as exc:
+            # Setup errors are fixed descriptions; they never include configured values.
+            print("ILP setup rejected: "+str(exc),file=sys.stderr,flush=True)
+            return error(503,"SERVER_CONFIG")
+        return service.handle(auth,body)
     except ServiceError as exc:
         return error(exc.status,exc.code)
     except Exception:
