@@ -49,3 +49,8 @@
 /* Plain cards in the connection panel: no coloured side stripe or tinted fill. */
 .admin-scanner .scanner-main .notice{border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#172b4d;padding:14px}
 .admin-scanner .scanner-main .notice[role=alert]{border-color:#f1b5ae;background:#fef2f2;color:#8f1a12}
+.scanner-install{display:grid;gap:10px;margin:0 12px 12px;font-size:13px;color:#475569}.scanner-install p{margin:0}
+.scanner-install-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.scanner-install-actions>*{justify-content:center;margin:0}
+.scanner-install ul{list-style:none;margin:0;padding:0;border-top:1px solid #e2e8f0}.scanner-install li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #e2e8f0}.scanner-install li strong{flex:0 0 62px;color:#172b4d}
+.scanner-install small{color:#64748b}.scanner-install-link{font-size:12px;color:#64748b;overflow-wrap:anywhere}
+.admin-scanner .scanner-main .scanner-secondary-panel{margin-top:12px}
