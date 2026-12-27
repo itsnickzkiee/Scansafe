@@ -39,3 +39,10 @@ body:has(.ss-mobile-scanner){background:linear-gradient(#172334,#172334) top/100
 .ss-mobile-scan-row{background:#fff;box-shadow:0 3px 10px #13203a0d}
 /* While the camera runs, its own inline height decides the frame shape. */
 .ss-mobile-scanner .scanner-preview[style*="height"]{aspect-ratio:auto;max-height:none;min-height:240px}
+
+/* Tracking box on the located barcode, live and on the frozen capture. */
+.scanner-preview .scanner-track{position:absolute;top:0;left:0;width:100%;height:auto;z-index:3;pointer-events:none}
+.scanner-preview .scanner-still{position:absolute;inset:0;z-index:4;background:#101828}
+.scanner-preview .scanner-still img{width:100%;height:100%;object-fit:contain;display:block}
+.scanner-preview .scanner-still .scanner-track{height:100%}
+.scanner-preview .scanner-track polygon{fill:rgba(34,197,94,.22);stroke:#22c55e;stroke-width:4px;stroke-linejoin:round;vector-effect:non-scaling-stroke}

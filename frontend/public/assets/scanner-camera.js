@@ -385,6 +385,39 @@
     } catch (_) { /* Fixed-focus webcams and unsupported browsers remain usable. */ }
   }
 
+  function grabStill() {
+    const reader = document.getElementById(options.elementId);
+    const video = reader && reader.querySelector('video');
+    if (!video || !video.videoWidth || !video.videoHeight) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d', { alpha: false }).drawImage(video, 0, 0);
+    return canvas;
+  }
+
+  // Display only: show the frozen capture, then outline the barcode on it.
+  // This never changes or delays the decoded value.
+  async function outlineStill(canvas, value, stillGeneration) {
+    const found = { box: null, width: canvas.width, height: canvas.height, decoded: true, value: value,
+      source: 'still', still: canvas.toDataURL('image/jpeg', 0.9), mirrored: false };
+    reportDetection(found);
+    try {
+      await ensureLocatorLibrary();
+      for (let wait = 0; locatorBusy && wait < 20; wait += 1) await new Promise(function (resolve) { setTimeout(resolve, 100); });
+      if (locatorBusy || generation !== stillGeneration) return;
+      locatorBusy = true;
+      let result;
+      try {
+        result = await window.Quagga.decodeSingle({ src: found.still, inputStream: { type: 'ImageStream', size: 0, sequence: false },
+          locate: true, numOfWorkers: 0, locator: { halfSample: false, patchSize: 'medium' }, decoder: { readers: ['code_128_reader'] } });
+      } finally { locatorBusy = false; }
+      if (generation === stillGeneration && result && validBox(result.box)) {
+        reportDetection(Object.assign({}, found, { box: result.box.map(function (point) { return [Number(point[0]), Number(point[1])]; }) }));
+      }
+    } catch (_) { /* The still remains visible without an outline. */ }
+  }
+
   function captured(value, token, instance, decodedResult) {
     const barcode = String(value || '').trim();
     if (!barcode || !current(token) || scanner !== instance || handlingDecode) return;
@@ -404,8 +437,10 @@
     try { instance.pause(true); } catch (_) {}
     publish('processing', 'Barcode captured. Verifying the record and checking accommodation…');
     // Stop before the async business callback, and suppress repeated video frames.
+    const still = grabStill();
     const stopped = stopCamera(true);
     const capturedGeneration = generation;
+    if (still) void outlineStill(still, barcode, capturedGeneration);
     stopped.then(async function () {
       if (generation !== capturedGeneration || state !== 'processing') {
         handlingDecode = false;
