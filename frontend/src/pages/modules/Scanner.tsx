@@ -1,3 +1,4 @@
+import {WhyThisSpace,allocationKey} from '../../components/WhyThisSpace';
 import {confirmAction} from '../../services/actionDialog';
 
 import './admin-refine.css';
@@ -22,6 +23,7 @@ export default function Scanner({owner}:{owner:string}){
  const [submitted,U]=useState(''),[error,E]=useState(''),[busy,B]=useState(false);
  const [packet,P]=useState<HouseholdLookup|null>(null),[selected,Sel]=useState<string[]>([]),[arrivalMessage,AM]=useState(''),[attendanceAction,AA]=useState<'arrival'|'departure'|'reentry'>('arrival'),[reason,Reason]=useState('');
  const lock=useRef(false),mounted=useRef(true);
+ const [explained,Explain]=useState('');
  const reviewKey='scansafe-admin-review:'+owner;
  const history=useMapRead(readScanHistory,5000,true,'operations',true);
  const online=useOnlineHint(),networkEpoch=useRef(0);
@@ -91,7 +93,7 @@ export default function Scanner({owner}:{owner:string}){
  if(attendanceAction==='departure'&&!reason.trim())return;if(!(await confirmAction('Confirm '+attendanceAction+' of '+selected.length+' selected person(s)? Household reservation stays in place.')))return;
  const epoch=networkEpoch.current;lock.current=true;B(true);E('');AM('');
  const prefs=loadPreferences(owner);const beep=prepareScanSound(prefs.scanSound,prefs.scanTone);
- try{const d=await recordScannerAttendance(submitted,packet,selected,attendanceAction,reason);if(mounted.current&&epoch===networkEpoch.current&&networkAvailable()){P(d);Sel([]);AA('arrival');AM(d.recorded_count+' member '+attendanceAction+'(s) recorded.');Reason('');beep()}}catch(x){if(mounted.current){E(x instanceof Error?x.message:'Arrival not confirmed.');P(null);Sel([])}}finally{lock.current=false;if(mounted.current){B(false);history.refresh()}}
+ try{const d=await recordScannerAttendance(submitted,packet,selected,attendanceAction,reason);if(mounted.current&&epoch===networkEpoch.current&&networkAvailable()){P(d);if(attendanceAction==='arrival'&&packet.reserved_capacity===0)Explain(allocationKey(d));Sel([]);AA('arrival');AM(d.recorded_count+' member '+attendanceAction+'(s) recorded.');Reason('');beep()}}catch(x){if(mounted.current){E(x instanceof Error?x.message:'Arrival not confirmed.');P(null);Sel([])}}finally{lock.current=false;if(mounted.current){B(false);history.refresh()}}
  }
  const logs=history.data??[];
  const flagged=logs.filter(x=>/invalid|reject|revok|suspicious|fail|denied|blocked|expired/i.test(x.scan_result));
@@ -105,6 +107,7 @@ export default function Scanner({owner}:{owner:string}){
  <div className="scanner-workspace-grid"><div className="scanner-main"><MobileScannerPairing owner={owner} disabled={!online||busy||!!error||selected.length>0||!!(submitted&&!packet?.confirmed&&!externalUpdated)} onCode={v=>scan(v,'mobile')}/></div><div className="scanner-result">{household?<section className="scanner-household panel" aria-label="Current household">
  <div className="scanner-household-head"><div><small>Current household</small><h2>{household.full_name??'Household representative'} <span>Verified</span></h2></div>{finish}</div>
  <dl className="scanner-facts"><div><dt>Assigned area</dt><dd>{household.space_name??'Not assigned yet'}</dd><small>{scannerILPMode==='blocked'?'Allocation unavailable':household.reserved_capacity+' slot(s) reserved'}</small></div><div><dt>Present</dt><dd>{presentCount} of {household.group_size}</dd></div><div><dt>Departed</dt><dd>{departedCount}</dd></div></dl>
+ {explained===allocationKey(household)&&<WhyThisSpace size={household.group_size!}/>}
  <h3>Household members</h3>
  {household.members?.map(m=><label key={m.person_id} className="scanner-member">{eligible(m)&&<input type="checkbox" checked={selected.includes(m.person_id)} disabled={busy} onChange={e=>Sel(old=>e.target.checked?[...old,m.person_id]:old.filter(id=>id!==m.person_id))}/>}<span><strong>{m.full_name}</strong><small>{m.relationship}</small></span><small className={m.arrived_at&&!m.departed_at?'is-present':''}>{m.departed_at?'Departed '+date(m.departed_at):m.arrived_at?'Present since '+date(m.arrived_at):'Not yet arrived'}</small></label>)}
  {action==='departure'&&<label className="scanner-reason">Departure reason<textarea maxLength={500} required value={reason} onChange={e=>Reason(e.target.value)}/></label>}

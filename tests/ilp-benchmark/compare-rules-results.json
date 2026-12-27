@@ -1,0 +1,140 @@
+{
+  "datasets": 400,
+  "demand": {
+    "households": 28571,
+    "people": 149006,
+    "access": 5960
+  },
+  "results": {
+    "normal": {
+      "First Fit": {
+        "households": 5725,
+        "people": 28580,
+        "access": 770,
+        "overflow": 1581
+      },
+      "Best Fit": {
+        "households": 5609,
+        "people": 28044,
+        "access": 654,
+        "overflow": 3821
+      },
+      "ILP (live)": {
+        "households": 5798,
+        "people": 29011,
+        "access": 843,
+        "overflow": 1633
+      },
+      "ILP + best-fit": {
+        "households": 5794,
+        "people": 28995,
+        "access": 839,
+        "overflow": 1633
+      }
+    },
+    "overloaded": {
+      "First Fit": {
+        "households": 8283,
+        "people": 39094,
+        "access": 956,
+        "overflow": 3863
+      },
+      "Best Fit": {
+        "households": 8100,
+        "people": 39259,
+        "access": 776,
+        "overflow": 4030
+      },
+      "ILP (live)": {
+        "households": 8353,
+        "people": 39128,
+        "access": 1199,
+        "overflow": 3902
+      },
+      "ILP + best-fit": {
+        "households": 8261,
+        "people": 39196,
+        "access": 1186,
+        "overflow": 3824
+      }
+    },
+    "accessibility-scarce": {
+      "First Fit": {
+        "households": 6129,
+        "people": 30421,
+        "access": 510,
+        "overflow": 1950
+      },
+      "Best Fit": {
+        "households": 6117,
+        "people": 30466,
+        "access": 498,
+        "overflow": 3900
+      },
+      "ILP (live)": {
+        "households": 6276,
+        "people": 30985,
+        "access": 657,
+        "overflow": 2064
+      },
+      "ILP + best-fit": {
+        "households": 6274,
+        "people": 30983,
+        "access": 655,
+        "overflow": 2079
+      }
+    },
+    "fragmented": {
+      "First Fit": {
+        "households": 1732,
+        "people": 11274,
+        "access": 181,
+        "overflow": 587
+      },
+      "Best Fit": {
+        "households": 1888,
+        "people": 13020,
+        "access": 182,
+        "overflow": 991
+      },
+      "ILP (live)": {
+        "households": 1745,
+        "people": 11325,
+        "access": 210,
+        "overflow": 599
+      },
+      "ILP + best-fit": {
+        "households": 1783,
+        "people": 11681,
+        "access": 214,
+        "overflow": 648
+      }
+    },
+    "ALL": {
+      "First Fit": {
+        "households": 21869,
+        "people": 109369,
+        "access": 2417,
+        "overflow": 7981
+      },
+      "Best Fit": {
+        "households": 21714,
+        "people": 110789,
+        "access": 2110,
+        "overflow": 12742
+      },
+      "ILP (live)": {
+        "households": 22172,
+        "people": 110449,
+        "access": 2909,
+        "overflow": 8198
+      },
+      "ILP + best-fit": {
+        "households": 22112,
+        "people": 110855,
+        "access": 2894,
+        "overflow": 8184
+      }
+    }
+  }
+}
