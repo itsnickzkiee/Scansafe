@@ -1,17 +1,19 @@
 import {backend,type LiveSpace} from './supabase';
 import {managedStageAllowed} from './managedStagePolicy';
+import {scannerILPMode} from './ilpScanner';
 import {validateSplit,type SplitPacket,type Placement} from './splitProposal';
 import type {ManagedPacket} from './managedReservationStage';
-export const managedStageEnabled=()=>managedStageAllowed(import.meta.env.DEV,import.meta.env.VITE_SCANSAFE_MANAGED_STAGE,import.meta.env.VITE_SUPABASE_URL,window.location.hostname);
-const fail=()=>Error('Staged action not confirmed. Refresh before retrying.');
+/* Split households run on the coordinated production release, or on a local staging copy. */
+export const managedStageEnabled=()=>scannerILPMode==='production'||managedStageAllowed(import.meta.env.DEV,import.meta.env.VITE_SCANSAFE_MANAGED_STAGE,import.meta.env.VITE_SUPABASE_URL,window.location.hostname);
+const fail=()=>Error('Action not confirmed. Refresh before retrying.');
 async function action(name:string,args:Record<string,unknown>,uid:string){
- if(!managedStageEnabled())throw Error('Managed staging is disabled.');
+ if(!managedStageEnabled())throw Error('Split household actions are unavailable.');
  const sb=backend(),before=await sb.auth.getSession();
  if(before.error||before.data.session?.user.id!==uid)throw Error('Account changed.');
  const {data,error}=await sb.rpc(name,args);
  const after=await sb.auth.getSession();
  if(after.error||after.data.session?.user.id!==uid)throw Error('Account changed. Recheck result.');
- if(error)throw Error(error.code==='40001'?'Review changed. Reload before retrying.':'Staged action not confirmed. Reload before retrying.');
+ if(error)throw Error(error.code==='40001'?'Review changed. Reload before retrying.':'Action not confirmed. Reload before retrying.');
  return data;
 }
 const note=(s:string)=>s.trim().length>0&&s.trim().length<=500;

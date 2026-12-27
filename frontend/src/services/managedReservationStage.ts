@@ -1,5 +1,5 @@
-// Staging-only client contract. Not imported by live Scanner, Reports or Portal.
-// The stage_* RPCs are intentionally absent from production.
+// Client contract for split (managed) households. The database keeps the historical stage_* names.
+// Screens call these only when managedStageEnabled() allows it.
 import {backend} from './supabase';
 export type ManagedMember={person_id:string;space_id:number;space_name:string;present:boolean;full_name?:string;arrived_before?:boolean};
 export type ManagedPacket={viewer_id:string;reservation_id:number;group_id:number;operation_id:number;revision:number;status:'split'|'reunified';reserved_slots:number;members:ManagedMember[];evacuee_id?:number;barcode_id?:number;confirmed?:boolean;recorded_count?:number;action?:string};
@@ -18,7 +18,7 @@ async function call(name:string,args:Record<string,unknown>={},expectedViewer?:s
  const uid=await viewer();if(expectedViewer&&uid!==expectedViewer)throw Error('Account changed.');
  const {data,error}=await backend().rpc(name,args);
  if(await viewer()!==uid)throw Error('Account changed.');
- if(error)throw Error(error.code==='40001'?'Reservation changed. Scan again.':'Staged reservation API unavailable; no action confirmed.');
+ if(error)throw Error(error.code==='40001'?'Reservation changed. Scan again.':error.code==='22023'&&error.message?error.message:'Split household service unavailable; no action confirmed.');
  return {data,uid};
 }
 export async function lookupManagedBarcode(raw:string){

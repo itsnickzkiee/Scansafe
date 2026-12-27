@@ -1,3 +1,4 @@
+import {ManagedStageScanner} from './components/ManagedStagePanels';
 import {WhyThisSpace,allocationKey} from './components/WhyThisSpace';
 import {confirmAction,cancelPendingDialogs} from './services/actionDialog';
 import {ActionDialogHost} from './components/ActionDialogHost';
@@ -97,7 +98,7 @@ function StaffScanner(){
  {explained===allocationKey(review)&&<WhyThisSpace size={review.group_size!}/>}
  {complete&&<p className="success-note"><CheckCircle2 size={18}/> Attendance saved. {review.recorded_count} member record(s) confirmed.</p>}
  {action==='departure'&&<label>Temporary check-out reason<textarea maxLength={500} value={reason} disabled={busy} onChange={e=>Reason(e.target.value)}/></label>}<button type="button" className="primary ss-phone-confirm" disabled={busy||!!error||!!connectionError||!selected.length||!scannerCanRecord(scannerILPMode,review,action)||(action==='departure'&&!reason.trim())} onClick={()=>void record()}>Confirm {actionLabel[action]} — {selected.length} person(s){review.reserved_capacity===0?" & assign accommodation":""}</button>
- <p className="muted">Check-out is temporary and does not release reserved accommodation. Permanent release, readmission and reconciliation remain staff-managed in the admin system.</p></>:<p className="notice">{review.message} {review.valid?'Continue this workflow on the admin system.':''}</p>}</>}
+ <p className="muted">Check-out is temporary and does not release reserved accommodation. Permanent release, readmission and reconciliation remain staff-managed in the admin system.</p></>:<p className="notice">{review.message} {review.valid?'Split households are handled below. Other cases continue on the admin system.':''}</p>}{review.valid&&review.mode==='blocked'&&<ManagedStageScanner scanned={barcode}/>}</>}
  </section>}<h2>Session scan history ({rows.length}/100)</h2>{!rows.length&&<p className="muted">No captures yet.</p>}{rows.map(r=><article className="ss-mobile-scan-row" key={r.id}><strong>{r.name??'Unverified barcode'}</strong><span>{scannerTime(r.captured_at)}</span><small>{r.valid?'Verified barcode capture':'Unverified barcode capture'}</small></article>)}</>}</>}</section></main>
 }
 createRoot(document.getElementById('root')!).render(<><ActionDialogHost/><StaffScanner/></>);
