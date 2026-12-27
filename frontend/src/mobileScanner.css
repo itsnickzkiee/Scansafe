@@ -37,3 +37,5 @@ body:has(.ss-mobile-scanner){background:linear-gradient(#172334,#172334) top/100
 .ss-phone-member:has(input:checked){border-color:#b42318;background:#fff5f4;box-shadow:0 0 0 1px #b42318}
 .ss-phone-member input[type=checkbox]{width:24px;height:24px}
 .ss-mobile-scan-row{background:#fff;box-shadow:0 3px 10px #13203a0d}
+/* While the camera runs, its own inline height decides the frame shape. */
+.ss-mobile-scanner .scanner-preview[style*="height"]{aspect-ratio:auto;max-height:none;min-height:240px}
