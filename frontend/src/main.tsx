@@ -31,6 +31,7 @@ import Notifications from './components/NotificationCenter';
 const EvacuationOperations = lazy(() => import('./pages/modules/EvacuationOperations'));
 import { supabase,backend,readProfile,type Profile } from './services/supabase';
 import './styles.css';
+import './premium.css';
 class ModuleError extends Component<{children:ReactNode},{failed:boolean}>{
  state={failed:false};static getDerivedStateFromError(){return {failed:true}}
  render(){return this.state.failed?<section className="panel" role="alert"><h2>Unable to open this module</h2><button onClick={()=>location.reload()}>Reload</button></section>:<Suspense fallback={<ModuleSkeleton/>}>{this.props.children}</Suspense>}

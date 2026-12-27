@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, ClipboardList, Users, ScanBarcode, Map, Package, ShieldCheck, MessageSquare, Megaphone, BarChart3, UserCog, Settings, Globe, PanelLeftClose, PanelLeftOpen, Bell, ChevronDown, LogOut, ArrowLeft } from 'lucide-react';
 import { Brand } from './UI';
+import { useSidebarBadges } from './SidebarBadges';
 import { useNotifications,NotificationList } from './NotificationCenter';
 import type { Profile } from '../services/supabase';
 import './sidebar-edge.css';
@@ -22,6 +23,8 @@ const groups: [string, [string, string, typeof LayoutDashboard][]][] = [
   ['ADMINISTRATION', [['users', 'User Management', UserCog], ['settings', 'Settings', Settings], ['diagnostics', 'Connection Diagnostics', Globe]]],
 ];
 const mobileQuery = '(max-width: 760px)';
+// Pages that render their own title and actions.
+const premiumPages = ['/app/evacuees', '/app/registrations', '/app/accommodation', '/app/needs', '/app/operations', '/app/messages', '/app/announcements', '/app/reports', '/app/users', '/app/settings', '/app/dashboard'];
 
 export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profile: Profile }) {
   const [hidden, setHidden] = useState(false);
@@ -30,6 +33,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
   const [menu, setMenu] = useState('');
   const [exitBusy,setExitBusy]=useState(false);
   const notifications=useNotifications();
+  const badges=useSidebarBadges();
   const loc = useLocation();
   const navigate = useNavigate();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -120,20 +124,20 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
         {expanded ? <PanelLeftClose size={20} aria-hidden="true" /> : <PanelLeftOpen size={20} aria-hidden="true" />}
       </button>
       <aside ref={side} id="sidebar" inert={!expanded} aria-hidden={!expanded}>
-        <div className="flex items-center justify-between"><Brand /></div>
+        <div className="ss-side-brand"><Brand /><small>Evacuation system</small></div>
         <nav aria-label="Main navigation">
           {groups.map(([group, entries]) => (
             <div key={group}>
               <p className="nav-group">{group}</p>
               {entries.filter(([path]) => profile.role === "admin" || !["users","settings","operations"].includes(path)).map(([path, label, Icon]) => (
                 <NavLink key={path} to={`/app/${path}`} className={({ isActive }) => isActive ? 'active' : ''} onClick={() => { if (mobile) closeMobile(); }}>
-                  <Icon size={19} aria-hidden="true" /><span>{label}</span>
+                  <Icon size={18} aria-hidden="true" /><span>{label}</span>{badges[path]>0&&<em className="ss-nav-badge" aria-label={`${badges[path]} ${path==='messages'?'unread':'pending'}`}>{badges[path]>99?'99+':badges[path]}</em>}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
-        <div className="sidebar-foot">Barangay Abangan Norte<br />Marilao, Bulacan</div>
+        <div className="sidebar-foot"><b>Barangay Abangan Norte</b>Marilao, Bulacan</div>
       </aside>
       <div className="workspace" inert={mobile && mobileOpen}>
         <header>
@@ -150,7 +154,7 @@ export function Layout({ onExit, profile }: { onExit: () => Promise<void>; profi
             </div>
           </div>
         </header>
-        <main key={loc.pathname} className={loc.pathname==="/app/messages"?"page-enter messages-page":loc.pathname==="/app/accommodation"?"page-enter accommodation-page":loc.pathname==="/app/dashboard"?"page-enter dashboard-page":["/app/registrations","/app/evacuees","/app/needs","/app/operations","/app/notifications","/app/messages","/app/announcements","/app/reports","/app/users","/app/settings"].includes(loc.pathname)?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1><Outlet context={notifications}/></main>
+        <main key={loc.pathname} className={premiumPages.includes(loc.pathname)?'page-enter pg-main':loc.pathname==="/app/notifications"?"page-enter registration-page":loc.pathname==="/app/scanner"?"page-enter scanner-page":"page-enter"}>{!premiumPages.includes(loc.pathname)&&<><div className="ss-dashboard-return-row" hidden={isDashboard}><button type="button" className="ss-dashboard-return" onClick={()=>navigate('/app/dashboard')}><ArrowLeft size={17} aria-hidden="true"/> Back to Dashboard</button></div><h1>{name === 'Dashboard' ? 'Operations Dashboard' : name === 'Evacuees' ? 'Evacuee Management' : name}</h1></>}<Outlet context={notifications}/></main>
       </div>
     </div>
   );

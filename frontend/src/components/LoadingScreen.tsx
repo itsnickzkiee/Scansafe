@@ -60,10 +60,9 @@ export function ModuleSkeleton() {
   return (
     <section className="module-loading ss-module-loading" role="status" aria-live="polite" aria-busy="true">
       <div className="ss-module-caption"><span className="ss-module-spinner" aria-hidden="true"/> Opening module…</div>
-      <div className="stats" aria-hidden="true">
-        {[0, 1, 2, 3].map(n => <div className="panel skeleton" key={n} />)}
-      </div>
-      <div className="panel skeleton skeleton-large" aria-hidden="true" />
+      <div className="ss-skel-head" aria-hidden="true"><i className="skeleton"/><i className="skeleton"/></div>
+      <div className="ss-skel-strip" aria-hidden="true">{[0, 1, 2, 3].map(n => <i className="skeleton" key={n}/>)}</div>
+      <div className="ss-skel-card" aria-hidden="true">{[0, 1, 2, 3, 4].map(n => <i className="skeleton" key={n}/>)}</div>
     </section>
   );
 }
