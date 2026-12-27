@@ -16,8 +16,8 @@ export function makeILPRequest(barcode:string,packet:HouseholdLookup,ids:string[
  return {barcode:code,reviewToken:packet.review_token,personIds:[...ids]};
 }
 
-const refresh=(message:string):ILPOutcome=>({kind:'refresh',message});
-const blocked=(message:string):ILPOutcome=>({kind:'blocked',message});
+const refresh=(message:string):Exclude<ILPOutcome,{kind:'confirmed'}>=>({kind:'refresh',message});
+const blocked=(message:string):Exclude<ILPOutcome,{kind:'confirmed'}>=>({kind:'blocked',message});
 const uncertain=()=>refresh('Arrival outcome not confirmed. Refresh the household record before another attempt. Do not submit again automatically.');
 
 export async function submitILPArrival(barcode:string,packet:HouseholdLookup,ids:string[],transport:ILPTransport,lookup:(barcode:string)=>Promise<HouseholdLookup>,requireSpaceId=false):Promise<ILPOutcome>{
@@ -34,12 +34,19 @@ export async function submitILPArrival(barcode:string,packet:HouseholdLookup,ids
    return {kind:'confirmed',packet:fresh,message:'Selected arrivals confirmed. Whole-household reservation verified.'};
   }
   if(body.ok!==false||typeof body.code!=='string')return uncertain();
+  // Show the server's reason so staff can report why allocation did not happen.
+  const reason=/^[A-Z_]{1,40}$/.test(body.code)?' [HTTP '+status+' '+body.code+']':'';
+  const outcome=rejected(status,body);
+  return {...outcome,message:outcome.message+reason};
+ }catch{return uncertain()}
+}
+
+function rejected(status:number,body:Record<string,unknown>):Exclude<ILPOutcome,{kind:'confirmed'}>{
   if(status===409&&body.code==='NO_WHOLE_SPACE'&&body.rescanRequired===false)return blocked('No suitable whole-household space. No arrival confirmed. Refer to authorized admin.');
   if(status===409&&body.code==='STALE_REVIEW')return refresh('Household or capacity changed. Refresh before confirming again.');
   if(status===409&&body.code==='REVIEW_REQUIRED')return refresh('Staff review required. Refresh the verified record.');
   if(status===401||status===403)return refresh('Access not confirmed. Sign in or request authorized staff review.');
   if(status===429&&body.code==='RATE_LIMITED'||status===503&&body.code==='BUSY')return refresh('Service busy. Refresh the household before another attempt.');
-  if(status===503&&['OPTIMIZATION_UNAVAILABLE','DEADLINE','INVALID_PLAN','INVALID_SNAPSHOT','BACKEND_UNAVAILABLE','AUTH_UNAVAILABLE'].includes(body.code))return refresh('Optimization not confirmed. No automatic fallback. Refresh the household.');
-  return uncertain();
- }catch{return uncertain()}
+  if(status===503&&['OPTIMIZATION_UNAVAILABLE','DEADLINE','INVALID_PLAN','INVALID_SNAPSHOT','BACKEND_UNAVAILABLE','AUTH_UNAVAILABLE'].includes(String(body.code)))return refresh('Optimization not confirmed. No automatic fallback. Refresh the household.');
+  return uncertain() as Exclude<ILPOutcome,{kind:'confirmed'}>;
 }
